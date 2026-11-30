@@ -1,0 +1,5 @@
+digraph act { rankdir=TB; bgcolor="white"; node [fontname="DejaVu Sans", fontsize=11]; edge [fontname="DejaVu Sans", fontsize=9, color="#54657a"]; node [shape=box, style="rounded,filled", fillcolor="white", color="#0A8080"];
+  subgraph cluster_u { label="Admin"; style=filled; fillcolor="#E0F2F5"; a1 [label="Approve time entries"]; a2 [label="Preview the pay period"]; a3 [label="Create the run"]; a4 [label="Approve, then pay"]; }
+  subgraph cluster_s { label="System"; style=filled; fillcolor="#FFF3EF"; b1 [label="R4-R6: regular, overtime, double time, holiday"]; b2 [label="R14-R17: tax, social, benefits"]; b3 [label="R10: no pending entries"]; b4 [label="R9, R19: lock hours, paid run is read-only"]; }
+  a1 -> b1 -> a2 -> b2 -> a3 -> b3 -> a4 -> b4;
+}

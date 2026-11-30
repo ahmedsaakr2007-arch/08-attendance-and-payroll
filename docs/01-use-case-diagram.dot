@@ -1,0 +1,11 @@
+digraph usecase { rankdir=LR; bgcolor="white"; node [fontname="DejaVu Sans", fontsize=11]; edge [fontname="DejaVu Sans", fontsize=9, color="#54657a"];
+  emp [label="Employee", shape=box, style="rounded,filled", fillcolor="#E0F2F5"];
+  adm [label="Admin or manager", shape=box, style="rounded,filled", fillcolor="#FFF3EF"];
+  kio [label="Kiosk", shape=box, style="rounded,filled", fillcolor="#E6E6E6"];
+  node [shape=ellipse, style=filled, fillcolor="white", color="#0A8080"];
+  a1 [label="Clock in and out, add a break"]; a2 [label="See hours and shifts"]; a3 [label="Ask for time off"]; a4 [label="Open payslips"]; a5 [label="Join benefit plans"];
+  node [color="#F45D48"];
+  b1 [label="Watch who is in"]; b2 [label="Approve timesheets"]; b3 [label="Plan and publish the schedule"]; b4 [label="Decide time off"]; b5 [label="Run, approve and pay payroll"]; b6 [label="Reports, benefits, holidays"];
+  c1 [label="Clock with code and PIN"];
+  emp -> a1; emp -> a2; emp -> a3; emp -> a4; emp -> a5; adm -> b1; adm -> b2; adm -> b3; adm -> b4; adm -> b5; adm -> b6; kio -> c1;
+}
