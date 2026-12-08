@@ -1,4 +1,6 @@
+# PayTime
 
+Attendance and payroll desktop app: PIN kiosk clock-in, shifts and time off, pay periods, payroll runs and payslips.
 
 ---
 
