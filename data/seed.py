@@ -226,8 +226,7 @@ def seed(path: str) -> None:
     for title, body, pinned in (("Payroll calendar for the quarter", "Pay day is five days after each period closes. Approve your timesheet before Friday.", 1), ("New kiosk at the Alexandria hub", "Use your 4 digit PIN on the kiosk by the entrance to clock in and out.", 0),
                                 ("Open enrollment", "Pick or change your health plan and retirement percentage before the end of the month.", 0), ("Holiday schedule published", "See the Holidays page for the paid holidays of the year.", 0)):
         db.insert("announcements", {"title": title, "body": body, "posted_at": (datetime.now() - timedelta(days=rnd.randint(1, 20))).strftime("%Y-%m-%dT%H:%M:%S"), "pinned": pinned})
-    for eid in ids[:-1]:
-        hub.notify(eid, "Your payslip is ready", f"#/e/pay")
+    # each paid run already sent its own notice with the payslip link; no generic copy here
     hub.notify(1, "Time off requests are waiting for your decision", "#/a/timeoff")
     hub.log("Admin", "Demo data loaded", f"{len(ids) - 1} employees")
     db.close()

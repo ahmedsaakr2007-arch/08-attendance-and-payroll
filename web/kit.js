@@ -296,7 +296,7 @@
           c.label, state.sort === c.key ? (state.dir > 0 ? ' \u25B2' : ' \u25BC') : ''); }))),
         h('tbody', null, view.map(function (r) {
           return h('tr', {class: o.onRow ? 'click' : '', onclick: o.onRow ? function () { o.onRow(r); } : null}, o.cols.map(function (c) {
-            return h('td', {class: c.align || ''}, c.render ? c.render(r) : (r[c.key] === null || r[c.key] === undefined ? '' : String(r[c.key]))); })); })));
+            return h('td', {class: c.align || '', 'data-label': c.label || ''}, c.render ? c.render(r) : (r[c.key] === null || r[c.key] === undefined ? '' : String(r[c.key]))); })); })));
       body.appendChild(h('div', {class: 'tbl-scroll'}, t));
       if (!rows.length) body.appendChild(h('p', {class: 'empty'}, o.empty || 'Nothing here yet'));
       if (pages > 1) body.appendChild(h('div', {class: 'pager'},

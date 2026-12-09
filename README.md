@@ -1,7 +1,16 @@
 # PayTime
 
-Attendance and payroll desktop app: PIN kiosk clock-in, shifts and time off, pay periods, payroll runs and payslips.
+Attendance and payroll for a small company: people clock in and out with a PIN on a shared screen, a manager fixes and approves the week, and payroll turns the approved hours into a run with payslips.
 
+![Clock in and out: the button, the running hours this week and the shift for today](docs/screenshots/01-clock-in-out.png)
+
+![The timesheet: each day beside the shift it was scheduled for, with the difference, the late minutes and the approval state](docs/screenshots/02-timesheet.png)
+
+![A payroll run: regular and overtime hours, the hourly or annual rate, gross, deductions and net for every person](docs/screenshots/03-payroll-run.png)
+
+Overtime, the late grace, rounding, unpaid breaks, holiday and weekend multipliers and the social percentages are all set on the Settings screen, and the payroll maths reads them from there, so changing a rule changes the next run without touching code.
+
+The app ships with a sample database that is made up: the people, shifts, time entries and payroll figures in the screenshots and in a fresh install are demo data, not a real company's records. Delete the database file to start from an empty one.
 ---
 
 ## Desktop window

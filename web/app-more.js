@@ -62,12 +62,48 @@
 
   PT.A.settings = function (root) {
     PT.get('settings').then(function (s) {
-      var r = s.rules;
-      var rules = [[T('Grace period before a clock-in counts as late'), r.grace_min + ' min', 'R7'], [T('Daily overtime after'), r.daily_ot + ' h', 'R4'], [T('Weekly overtime after'), r.weekly_ot + ' h', 'R4'], [T('Overtime pay'), r.ot_mult + 'x', 'R4'], [T('Double time pay'), r.dt_mult + 'x', 'R5'], [T('Holiday work pay'), r.holiday_mult + 'x', 'R6'], [T('Clock times round to'), r.round_min + ' min', 'R8'], [T('Automatic unpaid break after'), r.auto_break_after_h + ' h, ' + r.auto_break_min + ' min', 'R3'], [T('Employee social insurance'), r.social_pct + '%', 'R15'], [T('Employer social insurance'), r.employer_social_pct + '%', 'R15']];
+      var r = s.rules, inputs = {};
+      var FIELDS = [
+        ['grace_min', T('Grace period before a clock-in counts as late'), 'min', 'R7', 0, 120, 1],
+        ['daily_ot', T('Daily overtime after'), 'h', 'R4', 1, 24, 0.5],
+        ['daily_dt', T('Double time after'), 'h', 'R5', 1, 24, 0.5],
+        ['weekly_ot', T('Weekly overtime after'), 'h', 'R4', 1, 168, 1],
+        ['ot_mult', T('Overtime pay'), 'x', 'R4', 1, 5, 0.1],
+        ['dt_mult', T('Double time pay'), 'x', 'R5', 1, 5, 0.1],
+        ['holiday_mult', T('Holiday work pay'), 'x', 'R6', 1, 5, 0.1],
+        ['round_min', T('Clock times round to'), 'min', 'R8', 1, 60, 1],
+        ['auto_break_after_h', T('Automatic unpaid break after'), 'h', 'R3', 0, 24, 0.5],
+        ['auto_break_min', T('Automatic unpaid break length'), 'min', 'R3', 0, 240, 5],
+        ['social_pct', T('Employee social insurance'), '%', 'R15', 0, 60, 0.5],
+        ['employer_social_pct', T('Employer social insurance'), '%', 'R15', 0, 60, 0.5]
+      ];
+      var rows = FIELDS.map(function (f) {
+        var inp = K.input({type: 'number', step: String(f[6]), min: String(f[4]), max: String(f[5]), value: String(r[f[0]]), 'aria-label': f[1]});
+        inputs[f[0]] = inp;
+        return h('div', {class: 'sumrow'}, h('span', null, f[1]),
+          h('span', {class: 'row'}, inp, h('small', {class: 'muted'}, f[2])));
+      });
+      var company = K.input({value: s.company, 'aria-label': T('Company')});
+      var save = K.btn(T('Save rules'), 'primary sm', function () {
+        var rules = {};
+        Object.keys(inputs).forEach(function (k) { rules[k] = inputs[k].value; });
+        PT.post('settings/save', {company: company.value, rules: rules}).then(function (out) {
+          PT.done(T('Pay rules saved'));
+          Object.keys(inputs).forEach(function (k) { inputs[k].value = String(out.rules[k]); });
+        }).catch(K.fail);
+      }, 'check');
       root.appendChild(PT.title(T('Settings'), s.company + ' \u00B7 ' + T('The pay rules every calculation follows.')));
-      root.appendChild(h('div', {class: 'grid cols-2'},
-        K.card(T('Pay rules'), h('div', null, rules.map(function (x) { return h('div', {class: 'sumrow'}, h('span', null, x[0], ' ', h('small', {class: 'muted'}, x[2])), h('b', null, x[1])); }))),
-        K.card(T('Income tax brackets (per period, annualised)'), h('div', null, s.brackets.map(function (b, i) { var nxt = s.brackets[i + 1]; return h('div', {class: 'sumrow'}, h('span', null, PT.m0(b.from_cents) + (nxt ? ' - ' + PT.m0(nxt.from_cents) : '+')), h('b', null, b.rate_pct + '%')); })))));
+      var rulesCard = K.card(T('Pay rules'), h('div', null,
+        h('div', {class: 'sumrow'}, h('span', null, T('Company name')), company),
+        rows,
+        h('p', {class: 'muted'}, T('These rules are used the moment they are saved: late flags, overtime, breaks, rounding, tax and social insurance all read them.')),
+        save));
+      var bracketRows = s.brackets.map(function (b, i) {
+        var nxt = s.brackets[i + 1];
+        return h('div', {class: 'sumrow'}, h('span', null, PT.m0(b.from_cents) + (nxt ? ' - ' + PT.m0(nxt.from_cents) : '+')), h('b', null, b.rate_pct + '%'));
+      });
+      var bracketsCard = K.card(T('Income tax brackets (per period, annualised)'), h('div', null, bracketRows));
+      root.appendChild(h('div', {class: 'grid cols-2'}, rulesCard, bracketsCard));
       root.appendChild(K.card(T('Announcements'), h('p', {class: 'muted'}, T('Post news to every employee home page.')), K.btn(T('New announcement'), 'primary sm', PT.postAnnouncement, 'plus')));
     }).catch(K.fail);
   };

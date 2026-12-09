@@ -24,6 +24,7 @@ Business rules (R1-R20) live next to the code that enforces them:
 
 from __future__ import annotations
 
+import json
 import re
 import secrets
 from datetime import date, datetime, timedelta
@@ -50,6 +51,14 @@ PERIODS_PER_YEAR = 26
 SOCIAL_PCT = 11.0
 SOCIAL_CAP_CENTS = 15_000_000 // PERIODS_PER_YEAR            # annual cap 150,000.00 split by period (cents)
 EMPLOYER_SOCIAL_PCT = 12.0
+
+# The rules above are the defaults; Settings stores the values an admin changes.
+DEFAULT_RULES: dict[str, float] = {
+    "grace_min": float(LATE_GRACE_MIN), "daily_ot": DAILY_OT_H, "daily_dt": DAILY_DT_H, "weekly_ot": WEEKLY_OT_H,
+    "ot_mult": OT_MULT, "dt_mult": DT_MULT, "holiday_mult": HOLIDAY_MULT, "round_min": float(ROUND_MIN),
+    "auto_break_after_h": float(AUTO_BREAK_AFTER_H), "auto_break_min": float(AUTO_BREAK_MIN),
+    "social_pct": SOCIAL_PCT, "employer_social_pct": EMPLOYER_SOCIAL_PCT,
+}
 STD_DAY_H = 8.0
 
 
@@ -85,11 +94,24 @@ class Base:
         except (ValueError, TypeError):
             raise ValidationError("Use a date like 2026-11-30.") from None
 
-    @staticmethod
-    def round5(dt: datetime) -> datetime:
-        """R8: round a clock time to the nearest 5 minutes."""
+    def rules(self) -> dict[str, float]:
+        """The pay rules from Settings, with the built-in defaults for anything not set."""
+        raw = self.db.value("SELECT value FROM settings WHERE key = 'rules'", [], "")
+        out = dict(DEFAULT_RULES)
+        if raw:
+            try:
+                for k, v in json.loads(raw).items():
+                    if k in out:
+                        out[k] = float(v)
+            except (TypeError, ValueError):
+                pass
+        return out
+
+    def round5(self, dt: datetime) -> datetime:
+        """R8: round a clock time to the nearest 5 minutes (the step is a setting)."""
+        step = int(self.rules()["round_min"]) or ROUND_MIN
         total = dt.hour * 60 + dt.minute
-        r = int(round(total / ROUND_MIN)) * ROUND_MIN
+        r = int(round(total / step)) * step
         return dt.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(minutes=r)
 
     def new_code(self, prefix: str, table: str) -> str:
@@ -104,6 +126,12 @@ class Base:
 
     def notify(self, emp_id: int, text: str, link: str = "") -> None:
         self.db.insert("notifications", {"emp_id": emp_id, "at": self.stamp(), "text": text, "link": link, "seen": 0})
+
+    def notify_once(self, emp_id: int, text: str, link: str = "") -> None:
+        """One notice per thing: skip if this person already has a notice pointing at the same link."""
+        if link and self.db.row("SELECT id FROM notifications WHERE emp_id = ? AND link = ? LIMIT 1", [emp_id, link]):
+            return
+        self.notify(emp_id, text, link)
 
     # ------------------------------------------------------------ validation and lookups
     def need(self, cond: bool, message: str, rule: str | None = None) -> None:
@@ -156,6 +184,8 @@ class Base:
 
         Weeks run Monday to Sunday. Daily overtime and weekly overtime never count the same hour twice.
         """
+        rules = self.rules()
+        daily_ot, daily_dt, weekly_ot = float(rules["daily_ot"]), float(rules["daily_dt"]), float(rules["weekly_ot"])
         rows = self.db.rows("SELECT day, clock_in, clock_out, break_min FROM time_entries WHERE emp_id = ? AND day BETWEEN ? AND ? AND clock_out IS NOT NULL AND status != 'rejected' ORDER BY day", [emp_id, start, end])
         per_day: dict[str, float] = {}
         for r in rows:
@@ -170,10 +200,10 @@ class Base:
                 out["holiday"] += hours
                 continue
             monday = (self.parse_day(day) - timedelta(days=self.parse_day(day).weekday())).isoformat()
-            dt = max(0.0, hours - DAILY_DT_H)
-            ot = max(0.0, min(hours, DAILY_DT_H) - DAILY_OT_H)
+            dt = max(0.0, hours - daily_dt)
+            ot = max(0.0, min(hours, daily_dt) - daily_ot)
             reg = hours - dt - ot
-            room = max(0.0, WEEKLY_OT_H - week_regular.get(monday, 0.0))
+            room = max(0.0, weekly_ot - week_regular.get(monday, 0.0))
             if reg > room:
                 ot += reg - room
                 reg = room

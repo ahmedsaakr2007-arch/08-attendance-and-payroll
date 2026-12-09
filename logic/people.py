@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
+
 from datetime import timedelta
 from typing import Any
 
 from logic.core import _int
+from logic.exceptions import ValidationError
 from logic.payroll import Payroll
 from logic.timeclock import TimeClock
 from logic.timeoff import TimeOff
@@ -218,7 +221,33 @@ class People(Payroll, TimeOff, TimeClock):
             return {"employees": [], "runs": []}
         return {"employees": self.employees(q=q)[:8], "runs": self.db.rows("SELECT r.id, p.label FROM payroll_runs r JOIN pay_periods p ON p.id = r.period_id WHERE p.label LIKE ? LIMIT 5", [f"%{q}%"])}
 
+    RULE_LIMITS = {"grace_min": (0, 120), "daily_ot": (1, 24), "daily_dt": (1, 24), "weekly_ot": (1, 168),
+                   "ot_mult": (1, 5), "dt_mult": (1, 5), "holiday_mult": (1, 5), "round_min": (1, 60),
+                   "auto_break_after_h": (0, 24), "auto_break_min": (0, 240), "social_pct": (0, 60), "employer_social_pct": (0, 60)}
+
     def get_settings(self) -> dict[str, Any]:
         return {"company": self.db.value("SELECT value FROM settings WHERE key = 'company'", [], "PayTime Demo Co"),
-                "rules": {"grace_min": 10, "daily_ot": 8, "weekly_ot": 40, "ot_mult": 1.5, "dt_mult": 2.0, "holiday_mult": 2.0, "social_pct": 11.0, "employer_social_pct": 12.0, "auto_break_after_h": 6, "auto_break_min": 30, "round_min": 5},
+                "rules": self.rules(),
                 "brackets": self.db.rows("SELECT * FROM tax_brackets ORDER BY from_cents")}
+
+    def save_settings(self, rules: dict[str, Any], company: str | None = None) -> dict[str, Any]:
+        """Set the pay rules once; every calculation reads them from here."""
+        cur = self.rules()
+        for key, value in (rules or {}).items():
+            if key not in cur:
+                continue
+            try:
+                val = float(value)
+            except (TypeError, ValueError):
+                raise ValidationError(f"{key} must be a number.") from None
+            lo, hi = self.RULE_LIMITS[key]
+            if not lo <= val <= hi:
+                raise ValidationError(f"{key.replace('_', ' ')} must be between {lo:g} and {hi:g}.")
+            cur[key] = val
+        if cur["daily_dt"] < cur["daily_ot"]:
+            raise ValidationError("Double time must start at or after daily overtime.")
+        self.db.run("INSERT INTO settings (key, value) VALUES ('rules', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [json.dumps(cur)])
+        if company is not None and company.strip():
+            self.db.run("INSERT INTO settings (key, value) VALUES ('company', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [company.strip()])
+        self.log("Admin", "settings", "pay rules updated")
+        return self.get_settings()

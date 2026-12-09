@@ -161,21 +161,27 @@
           {key: 'day', label: T('Day'), render: function (r) { return PT.day(r.day); }}, {key: 'clock_in', label: T('In'), render: function (r) { return PT.time(r.clock_in); }},
           {key: 'clock_out', label: T('Out'), render: function (r) { return r.clock_out ? PT.time(r.clock_out) : K.badge(T('Open'), 'info'); }},
           {key: 'minutes', label: T('Hours'), align: 'r', render: function (r) { return PT.hm(r.minutes); }},
+          {key: 'sched_min', label: T('Scheduled'), align: 'r', render: function (r) { return r.sched_start ? PT.time(r.sched_start) + ' - ' + PT.time(r.sched_end) : K.badge(T('No shift'), 'info'); }},
+          {key: 'diff_min', label: T('Against shift'), align: 'r', render: function (r) {
+            if (r.diff_min === null || r.diff_min === undefined) return '';
+            var d = r.diff_min, sign = d > 0 ? '+' : d < 0 ? '-' : '';
+            return K.badge(sign + PT.hm(Math.abs(d)), d < 0 ? 'warn' : d > 0 ? 'ok' : 'info');
+          }},
           {key: 'late_min', label: T('Late'), render: function (r) { return r.late_min > 0 ? K.badge(r.late_min + ' min', 'bad') : ''; }},
           {key: 'status', label: T('Status'), render: function (r) { return PT.statusBadge(r.status); }},
           {key: 'x', label: '', noSort: true, render: function (r) { return h('span', {class: 'row'}, K.btn(T('Edit'), 'ghost sm', function () { entryForm(r); }), r.locked ? K.badge(T('Locked'), 'info') : null); }}]});
-        box.appendChild(K.card(T('Time entries'), h('div', {class: 'stack'}, bar, tb), K.btn(T('Export CSV'), 'ghost sm', function () { K.csv('timesheets.csv', ['Code', 'Name', 'Day', 'In', 'Out', 'Break', 'Minutes', 'Status'], rows.map(function (r) { return [r.code, r.name, r.day, r.clock_in, r.clock_out, r.break_min, r.minutes, r.status]; })); }, 'download')));
+        box.appendChild(K.card(T('Time entries'), h('div', {class: 'stack'}, bar, tb), K.btn(T('Export CSV'), 'ghost sm', function () { K.csv('timesheets.csv', ['Code', 'Name', 'Day', 'In', 'Out', 'Break', 'Minutes', 'Scheduled start', 'Scheduled end', 'Against shift (min)', 'Status'], rows.map(function (r) { return [r.code, r.name, r.day, r.clock_in, r.clock_out, r.break_min, r.minutes, r.sched_start || '', r.sched_end || '', r.diff_min === null || r.diff_min === undefined ? '' : r.diff_min, r.status]; })); }, 'download')));
       }).catch(K.fail);
     }
   };
   function entryForm(r) {
     PT.get('employees', {status: 'active'}).then(function (emps) {
-      var who = K.select(emps.map(function (x) { return [x.id, x.name]; }), r ? r.emp_id : emps[0].id), a = K.input({type: 'datetime-local', value: r ? r.clock_in : K.today() + 'T09:00'}), b = K.input({type: 'datetime-local', value: r && r.clock_out ? r.clock_out : K.today() + 'T17:30'}), br = K.input({type: 'number', value: r ? r.break_min : 30}), note = K.input({value: r ? r.note : ''});
+      var who = K.select(emps.map(function (x) { return [x.id, x.name]; }), r ? r.emp_id : emps[0].id), a = K.input({type: 'datetime-local', value: r ? r.clock_in : K.today() + 'T09:00'}), b = K.input({type: 'datetime-local', value: r && r.clock_out ? r.clock_out : K.today() + 'T17:30'}), br = K.input({type: 'number', value: r ? r.break_min : 30}), note = K.input({value: r ? r.note : '', placeholder: r ? T('Why is this being corrected?') : ''});
       if (r) who.disabled = true;
       var audit = h('div');
       var acts = [K.btn(T('Cancel'), 'ghost', function () { m.close(); }), r && !r.locked ? K.btn(T('Delete'), 'danger', function () { PT.post('entry/delete', {id: r.id}).then(function () { m.close(); PT.done(T('Deleted')); }).catch(K.fail); }) : null,
         K.btn(T('Save'), 'primary', function () { var body = {clock_in: a.value, clock_out: b.value, break_min: +br.value, note: note.value}; if (r) body.id = r.id; else body.emp_id = +who.value; PT.post(r ? 'entry/edit' : 'entry/add', body).then(function () { m.close(); PT.done(T('Saved')); }).catch(K.fail); })];
-      var m = K.modal(r ? T('Edit time entry') : T('Add time entry'), h('div', {class: 'stack'}, K.field(T('Person'), who), h('div', {class: 'form-grid'}, K.field(T('Clock in'), a), K.field(T('Clock out'), b), K.field(T('Break (minutes)'), br), K.field(T('Note'), note)), audit), acts);
+      var m = K.modal(r ? T('Edit time entry') : T('Add time entry'), h('div', {class: 'stack'}, K.field(T('Person'), who), h('div', {class: 'form-grid'}, K.field(T('Clock in'), a), K.field(T('Clock out'), b), K.field(T('Break (minutes)'), br), K.field(r ? T('Reason for the correction') : T('Note'), note)), audit), acts);
       if (r) PT.get('entry/audit', {id: r.id}).then(function (l) { if (l.length) audit.appendChild(h('div', null, h('h4', null, T('History')), h('div', {class: 'list'}, l.map(function (x) { return h('div', {class: 'item'}, h('div', {class: 'grow'}, h('b', null, x.action), h('small', null, x.actor + ' \u00B7 ' + PT.stamp(x.at) + (x.detail ? ' \u00B7 ' + x.detail : '')))); })))); }).catch(function () {});
     }).catch(K.fail);
   }

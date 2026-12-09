@@ -72,6 +72,7 @@ class Payroll(Base):
         start, end = period["start_day"], period["end_day"]
         rate = int(emp["rate_cents"])
         lines: list[dict[str, Any]] = []
+        rules = self.rules()
         hours = self.split_hours(emp["id"], start, end)
         paid_days, unpaid_days = self.leave_days_in(emp["id"], start, end)
 
@@ -84,11 +85,11 @@ class Payroll(Base):
             if hours["regular"]:
                 add("earning", "Regular hours", hours["regular"], rate, round(hours["regular"] * rate))
             if hours["ot"]:
-                add("earning", "Overtime (1.5x)", hours["ot"], round(rate * OT_MULT), round(hours["ot"] * rate * OT_MULT))
+                add("earning", f"Overtime ({rules['ot_mult']:g}x)", hours["ot"], round(rate * rules["ot_mult"]), round(hours["ot"] * rate * rules["ot_mult"]))
             if hours["dt"]:
-                add("earning", "Double time (2x)", hours["dt"], round(rate * DT_MULT), round(hours["dt"] * rate * DT_MULT))
+                add("earning", f"Double time ({rules['dt_mult']:g}x)", hours["dt"], round(rate * rules["dt_mult"]), round(hours["dt"] * rate * rules["dt_mult"]))
             if holiday_h:
-                add("earning", "Holiday worked (2x)", holiday_h, round(rate * HOLIDAY_MULT), round(holiday_h * rate * HOLIDAY_MULT))
+                add("earning", f"Holiday worked ({rules['holiday_mult']:g}x)", holiday_h, round(rate * rules["holiday_mult"]), round(holiday_h * rate * rules["holiday_mult"]))
             worked_days = {r["day"] for r in self.db.rows("SELECT day FROM time_entries WHERE emp_id = ? AND day BETWEEN ? AND ? AND status != 'rejected'", [emp["id"], start, end])}
             lo = max(start, emp["hired"])
             hol_unworked = [d for d in sorted(self.holiday_days(lo, end)) if d not in worked_days and self.parse_day(d).weekday() < 5]
@@ -135,12 +136,12 @@ class Payroll(Base):
         pretax = min(pretax, taxable_earn)
         taxable = max(0, taxable_earn - pretax)
         tax = int(round(self.tax_on_annual(taxable * PERIODS_PER_YEAR) / PERIODS_PER_YEAR))
-        social = int(round(min(taxable_earn, SOCIAL_CAP_CENTS) * SOCIAL_PCT / 100))
-        social_emp = int(round(min(taxable_earn, SOCIAL_CAP_CENTS) * EMPLOYER_SOCIAL_PCT / 100))
+        social = int(round(min(taxable_earn, SOCIAL_CAP_CENTS) * rules["social_pct"] / 100))
+        social_emp = int(round(min(taxable_earn, SOCIAL_CAP_CENTS) * rules["employer_social_pct"] / 100))
         if tax:
             add("tax", "Income tax", 1, 0, tax)
         if social:
-            add("tax", f"Social insurance ({SOCIAL_PCT:g}%)", 1, 0, social)
+            add("tax", f"Social insurance ({rules['social_pct']:g}%)", 1, 0, social)
         other = 0
         for a in self.db.rows("SELECT * FROM adjustments WHERE emp_id = ? AND period_id = ? AND kind IN ('deduction', 'advance')", [emp["id"], period["id"]]):
             other += a["amount_cents"]
@@ -152,7 +153,7 @@ class Payroll(Base):
             if amt > 0:
                 add("deduction", ("Advance: " if a["kind"] == "advance" else "Deduction: ") + a["label"], 1, a["amount_cents"], amt)
                 room -= amt
-        add("employer", f"Employer social insurance ({EMPLOYER_SOCIAL_PCT:g}%)", 1, 0, social_emp)
+        add("employer", f"Employer social insurance ({rules['employer_social_pct']:g}%)", 1, 0, social_emp)
         deductions = tax + social + non_pretax_plans + other_taken
         net = max(0, gross - pretax - deductions)
         return {"emp": emp, "regular_hours": hours["regular"], "ot_hours": hours["ot"], "dt_hours": hours["dt"], "holiday_hours": holiday_h, "pto_hours": pto_h, "lines": lines,
@@ -216,7 +217,7 @@ class Payroll(Base):
         run = self.db.row("SELECT r.*, p.label, p.start_day, p.end_day, p.pay_day, p.status AS period_status FROM payroll_runs r JOIN pay_periods p ON p.id = r.period_id WHERE r.id = ?", [run_id])
         self.need(run is not None, "Payroll run not found.")
         assert run is not None
-        slips = self.db.rows("SELECT s.*, e.name, e.code AS emp_code, d.name AS dept FROM payslips s JOIN employees e ON e.id = s.emp_id JOIN departments d ON d.id = e.dept_id WHERE s.run_id = ? ORDER BY e.name", [run_id])
+        slips = self.db.rows("SELECT s.*, e.name, e.code AS emp_code, e.pay_type, e.rate_cents, d.name AS dept FROM payslips s JOIN employees e ON e.id = s.emp_id JOIN departments d ON d.id = e.dept_id WHERE s.run_id = ? ORDER BY e.name", [run_id])
         period = self.db.row("SELECT * FROM pay_periods WHERE id = ?", [run["period_id"]])
         assert period is not None
         return {"run": run, "payslips": slips, "issues": self.run_issues(period)}
@@ -253,8 +254,10 @@ class Payroll(Base):
         self.need(run["status"] == "approved", "Approve the run before paying it.", "R19")
         self.db.run("UPDATE payroll_runs SET status = 'paid', paid_at = ? WHERE id = ?", [self.stamp(), run_id])
         self.db.run("UPDATE pay_periods SET status = 'paid' WHERE id = ?", [run["period_id"]])
+        period = self.db.row("SELECT label FROM pay_periods WHERE id = ?", [run["period_id"]])
+        label = period["label"] if period else ""
         for s in self.db.rows("SELECT emp_id, code FROM payslips WHERE run_id = ?", [run_id]):
-            self.notify(s["emp_id"], "Your payslip is ready", f"#/e/pay/{s['code']}")
+            self.notify_once(s["emp_id"], "Your payslip is ready" + (" for " + label if label else ""), f"#/e/pay/{s['code']}")
         self.log(actor, "Payroll run paid", f"run #{run_id}")
 
     def delete_run(self, run_id: int) -> None:

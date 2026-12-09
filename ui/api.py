@@ -55,6 +55,7 @@ def build_routes(hub: PayTimeHub) -> dict[str, Callable[[dict, dict], Any]]:
         "/api/lookups": lambda q, b: hub.lookups(),
         "/api/search": lambda q, b: hub.search(q.get("q", "")),
         "/api/settings": lambda q, b: hub.get_settings(),
+        "/api/settings/save": lambda q, b: hub.save_settings(b.get("rules") or {}, b.get("company")),
         "/api/notifications": lambda q, b: hub.notifications(emp(q, b)),
         "/api/notifications/seen": lambda q, b: hub.mark_seen(emp(q, b)),
         # employee self service

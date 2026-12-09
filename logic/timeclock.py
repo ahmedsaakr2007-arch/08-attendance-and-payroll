@@ -38,7 +38,7 @@ class TimeClock(Base):
         late = 0
         if shift:
             late = max(0, int((when - self.parse(shift["start"])).total_seconds() // 60))
-            if late <= LATE_GRACE_MIN:                                                           # R7
+            if late <= self.rules()["grace_min"]:                                                 # R7
                 late = 0
         eid = self.db.insert("time_entries", {"emp_id": emp_id, "day": day, "clock_in": when.strftime(FMT), "source": source, "late_min": late,
                                               "shift_id": shift["id"] if shift else None, "note": note, "status": "pending"})
@@ -58,8 +58,9 @@ class TimeClock(Base):
             when = start + timedelta(minutes=5)                                                   # R2
         brk = _int(break_min, entry["break_min"])
         span_h = (when - start).total_seconds() / 3600
-        if brk == 0 and span_h > AUTO_BREAK_AFTER_H:                                            # R3
-            brk = AUTO_BREAK_MIN
+        rules = self.rules()
+        if brk == 0 and span_h > rules["auto_break_after_h"]:                                    # R3
+            brk = int(rules["auto_break_min"])
         self.db.update("time_entries", entry["id"], {"clock_out": when.strftime(FMT), "break_min": brk})
         self.audit(entry["id"], e["name"], "clock_out", f"break {brk} min")
         return {"entry_id": entry["id"], "at": when.strftime(FMT), "minutes": self.entry_minutes({**entry, "clock_out": when.strftime(FMT), "break_min": brk})}
@@ -88,7 +89,9 @@ class TimeClock(Base):
 
     # ------------------------------------------------------------ entries
     def entries(self, emp_id: int | None = None, start: str = "", end: str = "", status: str = "", dept_id: int = 0, q: str = "", limit: int = 400) -> list[dict[str, Any]]:
-        sql = ("SELECT t.*, e.name, e.code, d.name AS dept, d.color AS dept_color FROM time_entries t JOIN employees e ON e.id = t.emp_id JOIN departments d ON d.id = e.dept_id WHERE 1 = 1")
+        sql = ("SELECT t.*, e.name, e.code, d.name AS dept, d.color AS dept_color, s.start AS sched_start, s.end AS sched_end "
+               "FROM time_entries t JOIN employees e ON e.id = t.emp_id JOIN departments d ON d.id = e.dept_id "
+               "LEFT JOIN shifts s ON s.id = t.shift_id WHERE 1 = 1")
         args: list[Any] = []
         if emp_id:
             sql += " AND t.emp_id = ?"
@@ -116,6 +119,18 @@ class TimeClock(Base):
             r["minutes"] = self.entry_minutes(r, now)
             r["open"] = r["clock_out"] is None
             r["locked"] = self.locked(r["day"])
+            if not r.get("sched_start"):
+                sh = self.db.row("SELECT start, end FROM shifts WHERE emp_id = ? AND day = ? ORDER BY start LIMIT 1", [r["emp_id"], r["day"]])
+                r["sched_start"] = sh["start"] if sh else None
+                r["sched_end"] = sh["end"] if sh else None
+            if r.get("sched_start") and r.get("sched_end"):
+                r["sched_min"] = int((self.parse(r["sched_end"]) - self.parse(r["sched_start"])).total_seconds() // 60)
+                r["diff_min"] = r["minutes"] - r["sched_min"]
+                r["in_diff"] = int((self.parse(r["clock_in"]) - self.parse(r["sched_start"])).total_seconds() // 60)
+            else:
+                r["sched_min"] = None
+                r["diff_min"] = None
+                r["in_diff"] = None
         return rows
 
     def _overlap(self, emp_id: int, start: str, end: str, skip: int = 0) -> bool:
@@ -138,8 +153,9 @@ class TimeClock(Base):
         self.need(self.parse_day(day) <= self.now().date(), "You cannot add hours in the future.")
         self.need(not self._overlap(emp_id, s.strftime(FMT), e.strftime(FMT)), "These hours overlap another entry.", "R1")
         brk = _int(break_min)
-        if brk == 0 and (e - s).total_seconds() / 3600 > AUTO_BREAK_AFTER_H:
-            brk = AUTO_BREAK_MIN
+        rules = self.rules()
+        if brk == 0 and (e - s).total_seconds() / 3600 > rules["auto_break_after_h"]:
+            brk = int(rules["auto_break_min"])
         self.need(0 <= brk < (e - s).total_seconds() / 60, "The break is longer than the shift.")
         eid = self.db.insert("time_entries", {"emp_id": emp_id, "day": day, "clock_in": s.strftime(FMT), "clock_out": e.strftime(FMT), "break_min": brk, "source": "manual",
                                               "status": "approved", "note": note, "approved_by": 1})
@@ -150,14 +166,15 @@ class TimeClock(Base):
     def edit_entry(self, entry_id: int, clock_in: str, clock_out: str | None, break_min: int, note: str = "", actor: str = "Admin") -> None:
         old = self.entry(entry_id)
         self.need(not self.locked(old["day"]), "This pay period is approved and locked.", "R9")
+        self.need(bool((note or "").strip()), "Say why the entry is being corrected.")
         s = self.round5(self.parse(clock_in))
         e = self.round5(self.parse(clock_out)) if clock_out else None
         if e is not None:
             self.need(e > s, "Clock out must be after clock in.", "R2")
             self.need(not self._overlap(old["emp_id"], s.strftime(FMT), e.strftime(FMT), entry_id), "These hours overlap another entry.", "R1")
         self.db.update("time_entries", entry_id, {"day": s.strftime("%Y-%m-%d"), "clock_in": s.strftime(FMT), "clock_out": e.strftime(FMT) if e else None, "break_min": max(0, _int(break_min)), "note": note, "status": "pending"})
-        self.audit(entry_id, actor, "edited", f"was {old['clock_in']} to {old['clock_out'] or 'open'}")
-        self.log(actor, "Time entry edited", f"#{entry_id}")
+        self.audit(entry_id, actor, "corrected", f"was {old['clock_in']} to {old['clock_out'] or 'open'} - {note.strip()}")
+        self.log(actor, "Time entry corrected", f"#{entry_id}: {note.strip()}")
 
     def delete_entry(self, entry_id: int, actor: str = "Admin") -> None:
         old = self.entry(entry_id)
@@ -201,7 +218,7 @@ class TimeClock(Base):
             shift = self.db.row("SELECT * FROM shifts WHERE emp_id = ? AND day = ? AND published = 1 ORDER BY start LIMIT 1", [p["id"], today])
             done = self.db.value("SELECT COUNT(*) FROM time_entries WHERE emp_id = ? AND day = ? AND clock_out IS NOT NULL", [p["id"], today], 0)
             state = "leave" if leave else "in" if op else "done" if done else "scheduled" if shift else "off"
-            if state == "scheduled" and shift and self.parse(shift["start"]) + timedelta(minutes=LATE_GRACE_MIN) < now:
+            if state == "scheduled" and shift and self.parse(shift["start"]) + timedelta(minutes=self.rules()["grace_min"]) < now:
                 state = "late"
             late_min = op["late_min"] if op else 0
             counts["in" if op else "leave" if leave else "late" if state == "late" else "out"] += 1

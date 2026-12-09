@@ -78,9 +78,11 @@
       root.appendChild(K.card(d.payslips.length + ' ' + T('payslips'), K.table({rows: d.payslips, pageSize: 12, onRow: function (x) { PT.go('a/payslip/' + x.code); }, cols: [
         {key: 'name', label: T('Person'), render: function (x) { return h('span', {class: 'row'}, K.avatar(x.name, 24), h('span', null, x.name, h('br'), h('small', {class: 'muted'}, x.dept))); }},
         {key: 'regular_hours', label: T('Regular h'), align: 'r', render: function (x) { return PT.n(x.regular_hours, 1); }}, {key: 'ot_hours', label: T('OT h'), align: 'r', render: function (x) { return PT.n(x.ot_hours, 1); }},
-        {key: 'gross_cents', label: T('Gross'), align: 'r', render: function (x) { return PT.m(x.gross_cents); }}, {key: 'tax_cents', label: T('Tax'), align: 'r', render: function (x) { return PT.m(x.tax_cents); }},
+        {key: 'rate_cents', label: T('Rate (hourly / annual)'), align: 'r', render: function (x) { return PT.m(x.rate_cents) + (x.pay_type === 'hourly' ? '/h' : '/yr'); }},
+        {key: 'gross_cents', label: T('Gross'), align: 'r', render: function (x) { return PT.m(x.gross_cents); }},
+        {key: 'deductions_cents', label: T('Deductions'), align: 'r', render: function (x) { return PT.m((x.pretax_cents || 0) + (x.tax_cents || 0) + (x.social_cents || 0) + (x.other_deductions_cents || 0)); }},
         {key: 'net_cents', label: T('Net'), align: 'r', render: function (x) { return h('b', null, PT.m(x.net_cents)); }}]}),
-        K.btn(T('Export CSV'), 'ghost sm', function () { K.csv('payroll-' + r.start_day + '.csv', ['Code', 'Name', 'Gross', 'Tax', 'Net'], d.payslips.map(function (x) { return [x.emp_code, x.name, x.gross_cents / 100, x.tax_cents / 100, x.net_cents / 100]; })); }, 'download')));
+        K.btn(T('Export CSV'), 'ghost sm', function () { K.csv('payroll-' + r.start_day + '.csv', ['Code', 'Name', 'Pay type', 'Rate (hourly or annual)', 'Regular hours', 'Overtime hours', 'Gross', 'Pre-tax deductions', 'Tax', 'Social insurance', 'Other deductions', 'Total deductions', 'Net'], d.payslips.map(function (x) { return [x.emp_code, x.name, x.pay_type, x.rate_cents / 100, x.regular_hours, x.ot_hours, x.gross_cents / 100, x.pretax_cents / 100, x.tax_cents / 100, x.social_cents / 100, x.other_deductions_cents / 100, ((x.pretax_cents || 0) + (x.tax_cents || 0) + (x.social_cents || 0) + (x.other_deductions_cents || 0)) / 100, x.net_cents / 100]; })); }, 'download')));
     }).catch(K.fail);
   };
 

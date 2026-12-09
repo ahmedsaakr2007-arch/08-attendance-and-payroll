@@ -51,8 +51,9 @@
 
   /* ---------------------------------------------------------- my time */
   PT.entriesTable = function (rows, opts) {
-    return K.table({pageSize: 12, rows: rows, onRow: opts && opts.onRow, empty: T('No time entries in this range'), cols: [
-      opts && opts.person ? {key: 'name', label: T('Person'), render: function (r) { return h('span', null, K.avatar(r.name, 24), ' ', r.name); }} : {key: 'day', label: T('Day'), render: function (r) { return PT.day(r.day); }},
+    /* One Day column, plus the person when this is a table of other people's entries. */
+    var head = opts && opts.person ? [{key: 'name', label: T('Person'), render: function (r) { return h('span', null, K.avatar(r.name, 24), ' ', r.name); }}] : [];
+    return K.table({pageSize: 12, rows: rows, onRow: opts && opts.onRow, empty: T('No time entries in this range'), cols: head.concat([
       {key: 'day', label: T('Day'), render: function (r) { return PT.day(r.day); }},
       {key: 'clock_in', label: T('In'), render: function (r) { return PT.time(r.clock_in); }},
       {key: 'clock_out', label: T('Out'), render: function (r) { return r.clock_out ? PT.time(r.clock_out) : K.badge(T('Open'), 'info'); }},
@@ -60,7 +61,7 @@
       {key: 'minutes', label: T('Hours'), align: 'r', render: function (r) { return PT.hm(r.minutes); }},
       {key: 'late_min', label: T('Late'), render: function (r) { return r.late_min > 0 ? K.badge(r.late_min + ' min', 'bad') : ''; }},
       {key: 'source', label: T('Source')},
-      {key: 'status', label: T('Status'), render: function (r) { return PT.statusBadge(r.status); }}].filter(function (c, i) { return !(opts && opts.person && i === 1 && false); })});
+      {key: 'status', label: T('Status'), render: function (r) { return PT.statusBadge(r.status); }}])});
   };
   PT.E.time = function (root) {
     var today = K.today(), range = {start: K.addDays(today, -13), end: today}, box = h('div');
