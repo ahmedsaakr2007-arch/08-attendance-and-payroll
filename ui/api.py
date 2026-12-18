@@ -31,7 +31,12 @@ def build_routes(hub: PayTimeHub) -> dict[str, Callable[[dict, dict], Any]]:
         return inner
 
     def kiosk(q: dict, b: dict) -> Any:
-        e = hub.db.row("SELECT id FROM employees WHERE code = ?", [str(b.get("code", "")).strip().upper()])
+        # The kiosk keypad types digits only, while an employee code carries its letter
+        # (E1001). Match the code with or without that letter so the tablet can clock
+        # anyone in; a full code typed on a keyboard still works.
+        typed = str(b.get("code", "")).strip().upper()
+        e = hub.db.row("SELECT id FROM employees WHERE UPPER(code) = ? OR UPPER(code) = 'E' || ?",
+                       [typed, typed])
         hub.need(e is not None, "No employee with that code.")
         assert e is not None
         if hub.open_entry(e["id"]):
