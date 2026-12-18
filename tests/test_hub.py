@@ -41,6 +41,28 @@ def entry(hub: PayTimeHub, emp: int, day: str, start: str, end: str, brk: int = 
     return hub.db.insert("time_entries", {"emp_id": emp, "day": day, "clock_in": f"{day}T{start}", "clock_out": f"{day}T{end}", "break_min": brk, "status": status})
 
 
+class KioskTests(unittest.TestCase):
+    """The shared tablet types digits only; employee codes carry a letter."""
+
+    def test_kiosk_finds_the_employee_from_digits_alone(self):
+        from ui.api import build_routes
+
+        hub = make_hub()
+        kiosk = build_routes(hub)["/api/kiosk"]
+        r = kiosk({}, {"code": "1", "pin": "1234"})
+        self.assertEqual(r["name"], "Person 1")
+        self.assertEqual(r["action"], "in")
+
+    def test_kiosk_still_takes_the_full_code(self):
+        from ui.api import build_routes
+
+        hub = make_hub()
+        kiosk = build_routes(hub)["/api/kiosk"]
+        kiosk({}, {"code": "1", "pin": "1234"})
+        r = kiosk({}, {"code": "E1", "pin": "1234"})
+        self.assertEqual(r["action"], "out")
+
+
 class ClockTests(unittest.TestCase):
     def test_r1_one_open_clock_in(self):
         hub = make_hub()
