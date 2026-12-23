@@ -71,7 +71,7 @@
   PT.signin = function (root, onOk) {
     var T = PT.T, code = 'E1001', pin = '', msg = h('div', {class: 'res', hidden: true});
     function submit() {
-      K.api('/api/signin', {code: code, pin: pin}).then(function (r) {
+      K.api('signin', {code: code, pin: pin}).then(function (r) {
         onOk(r.id);
       }).catch(function (e) {
         msg.hidden = false;
