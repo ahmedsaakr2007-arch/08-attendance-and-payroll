@@ -28,6 +28,7 @@ TMP = "/tmp"
 COOKIE = "pt_v"
 _SECRET = os.environ.get("SESSION_SECRET") or secrets.token_hex(32)
 MAX_VISITORS = 60
+IDLE_MINUTES = 60
 
 WRITE_BURST = 30
 WRITE_PER_MIN = 30
@@ -36,6 +37,7 @@ _bucket_lock = threading.Lock()
 
 _lock = threading.Lock()
 _hubs: dict[str, object] = {}
+_seen: dict[str, float] = {}
 _template: dict[str, str] = {}
 
 from data.database import Database  # noqa: E402
@@ -99,6 +101,32 @@ def _template_db() -> str:
             seed(path)
         _template["path"] = path
         return path
+
+
+def _forget(vid: str) -> None:
+    """Drop a visitor's copy: close the connection and delete the file."""
+    with _lock:
+        hub = _hubs.pop(vid, None)
+        _seen.pop(vid, None)
+    if hub is not None:
+        try:
+            hub.db.close()
+        except Exception:
+            pass
+    path = os.path.join(TMP, f"paytime-{vid}.db")
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _sweep(now: float) -> None:
+    """Delete copies nobody has touched for a while, so an abandoned demo does
+    not keep a database on the disk."""
+    with _lock:
+        stale = [vid for vid, at in _seen.items() if now - at > IDLE_MINUTES * 60]
+    for vid in stale:
+        _forget(vid)
 
 
 def _hub_for(vid: str):
@@ -178,10 +206,24 @@ def application(environ, start_response):
         def start_response(status, headers, exc_info=None):  # noqa: F811
             headers = list(headers) + [("Set-Cookie", _cookie_header(visitor, secure=https))]
             return inner(status, headers, exc_info)
+    if path == "/api/__demo/end":
+        _forget(visitor)
+        payload = json.dumps({"ended": True}).encode("utf-8")
+        start_response("200 OK", [
+            ("Content-Type", "application/json; charset=utf-8"),
+            ("Content-Length", str(len(payload))),
+            ("Cache-Control", "no-store"),
+            ("Set-Cookie", f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"),
+        ])
+        return [payload]
     if path.startswith("/api/"):
         if method == "POST" and not _allow_write(environ):
             return _json_out(start_response, "429 Too Many Requests",
                              {"error": "Too many changes in a short time. Wait a minute and try again."})
+        now = time.time()
+        with _lock:
+            _seen[visitor] = now
+        _sweep(now)
         try:
             routes = build_routes(_hub_for(visitor))
         except Exception as exc:  # a broken instance must answer, not hang

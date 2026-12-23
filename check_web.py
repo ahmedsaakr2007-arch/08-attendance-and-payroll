@@ -66,6 +66,11 @@ ok("الزائر التاني شايف البيانات الأصلية", "Northw
 st, page_b = b.get("/")
 ok("الزائر التاني بياخد صفحته", st == 200 and "demo-bar" in page_b)
 
+st, ended = a.post("/api/__demo/end", {})
+ok("زرار إنهاء التجربة بيرد", st == 200 and "ended" in ended, ended[:80])
+st, settings_after = a.get("/api/settings")
+ok("بعد إنهاء التجربة البيانات رجعت لأصلها", "Northwind" in settings_after and "ISO-A" not in settings_after, settings_after[:120])
+
 st, css = a.get("/kit.css")
 ok("الملفات الثابتة بتتخدم", st == 200 and len(css) > 100, st)
 
