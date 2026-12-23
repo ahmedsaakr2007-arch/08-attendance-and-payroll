@@ -67,6 +67,34 @@
   PT.statusBadge = function (s) { var T = PT.T; return K.badge({pending: T('Pending'), approved: T('Approved'), rejected: T('Rejected'), denied: T('Denied'), cancelled: T('Cancelled'), draft: T('Draft'), paid: T('Paid'), open: T('Open')}[s] || s, {approved: 'ok', paid: 'ok', pending: 'warn', draft: 'warn', rejected: 'bad', denied: 'bad', open: 'info'}[s] || ''); };
   PT.who = null;
 
+  /* ------------------------------------------------------- demo sign-in */
+  PT.signin = function (root, onOk) {
+    var T = PT.T, code = 'E1001', pin = '', msg = h('div', {class: 'res', hidden: true});
+    function submit() {
+      K.api('/api/signin', {code: code, pin: pin}).then(function (r) {
+        onOk(r.id);
+      }).catch(function (e) {
+        msg.hidden = false;
+        msg.textContent = (e && e.message) || 'Wrong code or PIN.';
+      });
+    }
+    var codeIn = h('input', {class: 'input', value: code, maxlength: 6, 'aria-label': 'Employee code', oninput: function (e) { code = e.target.value.toUpperCase(); }});
+    var pinIn = h('input', {class: 'input', type: 'password', inputmode: 'numeric', maxlength: 6, placeholder: 'PIN', 'aria-label': 'PIN', oninput: function (e) { pin = e.target.value; }, onkeydown: function (e) { if (e.key === 'Enter') submit(); }});
+    K.clear(root);
+    root.appendChild(h('div', {class: 'gate'}, h('div', {class: 'gate-in', style: {maxWidth: '420px'}},
+      h('div', {class: 'brand'}, h('span', {class: 'logo'}, K.icon('clock', 20)), 'PayTime'),
+      h('h1', {style: {fontSize: '28px'}}, T('Sign in')),
+      h('div', {class: 'stack'},
+        K.field(T('Employee code'), codeIn),
+        K.field(T('PIN'), pinIn),
+        h('button', {class: 'btn primary', type: 'button', onclick: submit}, T('Sign in')),
+        msg),
+      h('p', {style: {margin: '14px 0 0', fontSize: '13px', color: 'var(--muted)'}}, 'Demo account: E1001 \u00b7 PIN 1234'),
+      h('div', {class: 'row', style: {marginTop: '14px'}}, h('a', {class: 'btn ghost', href: '#/gate'}, T('Back'))))));
+    if (window.I18N) I18N.apply();
+    pinIn.focus();
+  };
+
   /* ------------------------------------------------------------ gate */
   PT.gate = function (root) {
     K.clear(root);
@@ -76,10 +104,11 @@
       h('h1', null, 'Clock in. ', h('em', null, 'Get paid right.')),
       h('p', {class: 'lead'}, 'Track attendance, schedule shifts, approve time off and run payroll with overtime, tax and benefits worked out for you.'),
       h('div', {class: 'faces'},
-        h('button', {class: 'face f1', type: 'button', onclick: function () { pick('a', 1); }}, K.icon('shield', 32), h('h2', null, 'I run the company'), h('p', null, 'See who is in, approve timesheets and time off, plan the schedule and run payroll.'), h('span', {class: 'go'}, 'Open the admin console', K.icon('chevr', 18))),
+        h('button', {class: 'face f1', type: 'button', onclick: function () { PT.signin(root, function (emp) { pick('a', emp); }); }}, K.icon('shield', 32), h('h2', null, 'I run the company'), h('p', null, 'See who is in, approve timesheets and time off, plan the schedule and run payroll.'), h('span', {class: 'go'}, 'Open the admin console', K.icon('chevr', 18))),
         h('button', {class: 'face f2', type: 'button', onclick: function () { pick('e', 3); }}, K.icon('sun', 32), h('h2', null, 'I am an employee'), h('p', null, 'Clock in and out, see your hours, ask for time off and open your payslips.'), h('span', {class: 'go'}, 'Open my portal', K.icon('chevr', 18))),
         h('button', {class: 'face f3', type: 'button', onclick: function () { pick('k'); }}, K.icon('kiosk', 32), h('h2', null, 'Shared kiosk'), h('p', null, 'A tablet by the door: type your employee code and PIN to clock in or out.'), h('span', {class: 'go'}, 'Open the kiosk', K.icon('chevr', 18)))),
-      h('div', {class: 'tools'}, K.langPicker(), K.themeButton()))));
+      h('div', {class: 'tools'}, K.langPicker(), K.themeButton()),
+      h('p', {class: 'demo-line', style: {margin: '14px 0 0', fontSize: '13px', color: 'var(--muted)'}}, 'Demo account: E1001 \u00b7 PIN 1234'))));
     if (window.I18N) I18N.apply();
   };
 

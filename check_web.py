@@ -66,6 +66,13 @@ ok("الزائر التاني شايف البيانات الأصلية", "Northw
 st, page_b = b.get("/")
 ok("الزائر التاني بياخد صفحته", st == 200 and len(page_b) > 500)
 
+st, ok_signin = a.post("/api/signin", {"code": "E1001", "pin": "1234"})
+ok("الدخول بحساب التجربة بيشتغل", st == 200 and "Nadia" in ok_signin, str(ok_signin)[:80])
+try:
+    st, bad_signin = a.post("/api/signin", {"code": "E1001", "pin": "0000"})
+except Exception as exc:
+    st, bad_signin = getattr(exc, "code", 400), str(exc)
+ok("الباسورد الغلط مرفوض", st == 400, str(bad_signin)[:80])
 st, ended = a.post("/api/__demo/end", {})
 ok("زرار إنهاء التجربة بيرد", st == 200 and "ended" in ended, ended[:80])
 st, settings_after = a.get("/api/settings")

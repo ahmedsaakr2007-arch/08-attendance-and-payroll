@@ -45,6 +45,15 @@ def build_routes(hub: PayTimeHub) -> dict[str, Callable[[dict, dict], Any]]:
         r = hub.clock_in(e["id"], "kiosk", str(b.get("pin", "")))
         return {"action": "in", "name": hub.emp(e["id"])["name"], **r}
 
+    def signin(q: dict, b: dict) -> Any:
+        """Check the demo credentials without changing anything."""
+        typed = str(b.get("code", "")).strip().upper()
+        e = hub.db.row("SELECT id, name, pin, is_admin FROM employees WHERE UPPER(code) = ? OR UPPER(code) = 'E' || ?",
+                       [typed, typed])
+        hub.need(e is not None, "No employee with that code.")
+        hub.need(str(b.get("pin", "")) == e["pin"], "Wrong PIN.")
+        return {"id": e["id"], "name": e["name"], "is_admin": bool(e["is_admin"])}
+
     def report_range(q: dict, b: dict) -> Any:
         today = hub.today()
         return hub.reports(q.get("start") or today[:8] + "01", q.get("end") or today)
@@ -57,6 +66,7 @@ def build_routes(hub: PayTimeHub) -> dict[str, Callable[[dict, dict], Any]]:
     routes: dict[str, Callable[[dict, dict], Any]] = {
         # session, lookups
         "/api/who": lambda q, b: hub.who(),
+        "/api/signin": signin,
         "/api/lookups": lambda q, b: hub.lookups(),
         "/api/search": lambda q, b: hub.search(q.get("q", "")),
         "/api/settings": lambda q, b: hub.get_settings(),
