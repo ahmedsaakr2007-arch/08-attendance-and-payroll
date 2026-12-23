@@ -10,6 +10,10 @@
 <script>(function(){try{var m=localStorage.getItem('app_theme')||'system';var d=m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}})();</script>
 </head>
 <body>
+<div id="demo-bar" role="status" style="position:relative;z-index:9999;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:9px 14px;background:#2b1d1a;color:#fff;font:14px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif">
+  <span style="flex:1 1 260px"><strong style="color:#f0cf9a">Demo</strong> — this is a live copy of the system on a throwaway database of its own. Nothing you change here is saved or sent anywhere, and no real payroll, attendance or staff record is touched.</span>
+  <span style="opacity:.85">Close the tab to end the demo.</span>
+</div>
 <div id="root"></div>
 <script src="i18n-data.js"></script>
 <script src="i18n.js"></script>
