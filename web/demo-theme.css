@@ -1,0 +1,16 @@
+/* Shared neutral theme: white page, light grey sections, hairline borders, near-black ink. */
+:root {
+  --page-bg: #FFFFFF;
+  --page-solid: #FFFFFF;
+  --card: #FFFFFF;
+  --head: #F7F8FA;
+  --line: #E5E5E5;
+  --ink: #0F1115;
+  --muted: #5A6069;
+  --field: #FFFFFF;
+  --bar: #FFFFFF;
+  --bar-soft: #F7F8FA;
+  --bar-ink: #0F1115;
+  --bar-muted: #5A6069;
+}
+.gate { background: var(--page-bg) !important; color: var(--ink); }
