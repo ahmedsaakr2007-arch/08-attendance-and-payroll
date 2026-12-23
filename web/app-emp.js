@@ -157,7 +157,7 @@
     var pad = h('div', {class: 'pad'}, ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'GO'].map(function (k) { return h('button', {type: 'button', class: k === 'GO' ? 'go' : '', onclick: function () { press(k); }}, k === 'GO' ? T('Next') : k === 'C' ? '\u232B' : k); }));
     var codeIn = h('input', {placeholder: 'E1001', 'aria-label': 'Employee code', maxlength: 6, style: {display: 'none'}});
     root.appendChild(h('div', {class: 'kiosk'}, h('div', {class: 'panel'},
-      h('div', {class: 'brand'}, h('span', {class: 'logo'}, K.icon('clock', 20)), 'PayTime kiosk'), time, date, label, screen, pad, msg,
+      h('div', {class: 'brand'}, h('span', {class: 'logo'}, K.icon('clock', 20)), 'PayTime kiosk'), time, date, label, screen, pad, msg, h('div', {class: 'hint', style: {textAlign: 'center', fontSize: '12px', color: 'var(--muted)', marginTop: '6px'}}, 'Demo account: E1001 \u00b7 PIN 1234'),
       h('div', {class: 'row', style: {justifyContent: 'center'}}, K.langPicker(), h('a', {class: 'btn ghost', href: '#/gate'}, T('Leave kiosk'))))));
     codeIn.remove(); draw();
     if (window.I18N) I18N.apply();

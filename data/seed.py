@@ -80,7 +80,7 @@ def seed(path: str) -> None:
         elif p["top"]:
             mgr = 1
         eid = db.insert("employees", {"code": f"E{1001 + i}", "name": p["name"], "email": p["name"].lower().replace(" ", ".").replace("-", "") + "@northwind.example", "phone": f"+20 10{rnd.randint(10000000, 99999999)}",
-                                      "pin": f"{rnd.randint(1000, 9999)}", "dept_id": dept_id[p["dept"]], "role_id": role_id[p["title"]], "location_id": [1, 1, 2, 3][i % 4], "manager_id": mgr, "is_admin": 1 if i == 0 else 0,
+                                      "pin": "1234" if i == 0 else f"{rnd.randint(1000, 9999)}", "dept_id": dept_id[p["dept"]], "role_id": role_id[p["title"]], "location_id": [1, 1, 2, 3][i % 4], "manager_id": mgr, "is_admin": 1 if i == 0 else 0,
                                       "pay_type": "salary" if p["salaried"] else "hourly", "rate_cents": p["rate"], "hired": p["hired"].isoformat(), "emergency_contact": "Family contact, +20 100 000 0000",
                                       "status": "active"})
         ids.append(eid)
