@@ -97,8 +97,12 @@ def _template_db() -> str:
         if path and os.path.exists(path):
             return path
         path = os.path.join(TMP, "paytime-template.db")
+        shipped = os.path.join(BASE, "data", "demo-template.db")
         if not os.path.exists(path):
-            seed(path)
+            if os.path.exists(shipped):
+                shutil.copyfile(shipped, path)
+            else:
+                seed(path)
         _template["path"] = path
         return path
 
@@ -125,6 +129,8 @@ def _sweep(now: float) -> None:
     not keep a database on the disk."""
     with _lock:
         stale = [vid for vid, at in _seen.items() if now - at > IDLE_MINUTES * 60]
+        for vid in stale:
+            _seen.pop(vid, None)
     for vid in stale:
         _forget(vid)
 
