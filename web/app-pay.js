@@ -36,7 +36,7 @@
     var iss = pv.issues, tot = pv.totals, box = h('div');
     box.appendChild(steps(iss.pending.length || iss.open.length ? 0 : 1));
     var warn = h('div');
-    if (iss.pending.length) warn.appendChild(h('a', {class: 'alert warn', href: '#/a/timesheets'}, K.icon('clock', 18), iss.pending.length + ' ' + T('time entries are still pending. Approve them before you pay.')));
+    if (iss.pending.length) warn.appendChild(h('a', {class: 'alert warn', href: '#/a/timesheets'}, K.icon('clock', 18), iss.pending.length + ' ' + T('pending time entries inside the period being paid. Approve them before you pay.')));
     if (iss.open.length) warn.appendChild(h('div', {class: 'alert bad'}, K.icon('alert', 18), iss.open.length + ' ' + T('people are still clocked in.')));
     if (iss.pending_leave) warn.appendChild(h('a', {class: 'alert warn', href: '#/a/timeoff'}, K.icon('sun', 18), iss.pending_leave + ' ' + T('time off requests need a decision.')));
     if (!warn.firstChild) warn.appendChild(h('div', {class: 'alert ok'}, K.icon('check', 18), T('No blockers. Hours are approved and ready.')));

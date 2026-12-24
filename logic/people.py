@@ -127,7 +127,8 @@ class People(Payroll, TimeOff, TimeClock):
         cost_trend = self.db.rows("SELECT p.label, p.end_day, r.gross_cents, r.employer_cost_cents FROM payroll_runs r JOIN pay_periods p ON p.id = r.period_id WHERE r.status = 'paid' ORDER BY p.end_day DESC LIMIT 8")
         cost_trend.reverse()
         return {"live": live["counts"], "people_total": int(self.db.value("SELECT COUNT(*) FROM employees WHERE status != 'terminated'", [], 0)), "next": nxt, "last": last,
-                "pending_entries": int(self.db.value("SELECT COUNT(*) FROM time_entries WHERE status = 'pending' AND clock_out IS NOT NULL", [], 0)),
+                "pending_entries": int(self.db.value("SELECT COUNT(*) FROM time_entries WHERE status = 'pending'", [], 0)),
+                "pending_open": int(self.db.value("SELECT COUNT(*) FROM time_entries WHERE status = 'pending' AND clock_out IS NULL", [], 0)),
                 "pending_leave": int(self.db.value("SELECT COUNT(*) FROM time_off_requests WHERE status = 'pending'", [], 0)),
                 "late_today": [p for p in live["people"] if p["state"] == "late" or p["late_min"]][:6],
                 "off_today": [p for p in live["people"] if p["state"] == "leave"][:8], "hours_week": hours_week, "cost_trend": cost_trend,

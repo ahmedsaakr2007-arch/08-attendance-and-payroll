@@ -8,14 +8,14 @@
     PT.get('dashboard').then(function (d) {
       root.appendChild(PT.title(T('Dashboard'), PT.dayLong(K.today()), h('div', {class: 'row'}, h('a', {class: 'btn guava', href: '#/a/payroll'}, K.icon('wallet', 16), T('Run payroll')))));
       var alerts = h('div');
-      if (d.pending_entries) alerts.appendChild(h('a', {class: 'alert warn', href: '#/a/timesheets'}, K.icon('clock', 18), d.pending_entries + ' ' + T('time entries are waiting for approval')));
+      if (d.pending_entries) alerts.appendChild(h('a', {class: 'alert warn', href: '#/a/timesheets'}, K.icon('clock', 18), d.pending_entries + ' ' + T('pending time entries') + (d.pending_open ? ' \u00B7 ' + d.pending_open + ' ' + T('still clocked in and not approvable yet') : '')));
       if (d.pending_leave) alerts.appendChild(h('a', {class: 'alert warn', href: '#/a/timeoff'}, K.icon('sun', 18), d.pending_leave + ' ' + T('time off requests are waiting for a decision')));
       if (d.late_today && d.late_today.length) alerts.appendChild(h('a', {class: 'alert bad', href: '#/a/live'}, K.icon('alert', 18), d.late_today.length + ' ' + T('people are late today')));
       root.appendChild(alerts);
       var L = d.live, nx = d.next;
       root.appendChild(h('div', {class: 'kpis'},
         PT.kpi(T('Clocked in now'), String(L.in), L.out + ' ' + T('not in'), '#1B7F4B'),
-        PT.kpi(T('Late today'), String(L.late), '', '#C62828'),
+        PT.kpi(T('Late today (people)'), String(L.late), '', '#C62828'),
         PT.kpi(T('On leave'), String(L.leave), '', '#8E4EC6'),
         PT.kpi(T('People'), String(d.people_total), '', '#0A8080'),
         PT.kpi(T('Next payroll'), PT.m0(nx.totals.gross), nx.period.label + ' \u00B7 ' + T('pay day') + ' ' + PT.dm(nx.period.pay_day), '#F45D48')));
@@ -152,7 +152,7 @@
       PT.get('entries', f).then(function (rows) {
         K.clear(box); sel = {};
         var open = rows.filter(function (r) { return r.open; }).length, late = rows.filter(function (r) { return r.late_min > 0; }).length;
-        box.appendChild(h('div', {class: 'kpis'}, PT.kpi(T('Entries'), String(rows.length), '', '#0A8080'), PT.kpi(T('Hours'), PT.hm(rows.reduce(function (a, r) { return a + r.minutes; }, 0)), '', '#F45D48'), PT.kpi(T('Late'), String(late), '', '#C62828'), PT.kpi(T('Still clocked in'), String(open), '', '#E5A100')));
+        box.appendChild(h('div', {class: 'kpis'}, PT.kpi(T('Entries'), String(rows.length), '', '#0A8080'), PT.kpi(T('Hours'), PT.hm(rows.reduce(function (a, r) { return a + r.minutes; }, 0)), '', '#F45D48'), PT.kpi(T('Late (entries in this window)'), String(late), '', '#C62828'), PT.kpi(T('Still clocked in'), String(open), '', '#E5A100')));
         var bar = h('div', {class: 'row'}, K.btn(T('Approve selected'), 'primary sm', function () { var ids = Object.keys(sel).filter(function (k) { return sel[k]; }).map(Number); if (!ids.length) return K.toast(T('Select entries first')); PT.post('entry/status', {ids: ids, status: 'approved'}).then(function () { PT.done(T('Approved')); PT.loadWho(); }).catch(K.fail); }, 'check'),
           K.btn(T('Mark selected pending'), 'ghost sm', function () { var ids = Object.keys(sel).filter(function (k) { return sel[k]; }).map(Number); if (!ids.length) return; PT.post('entry/status', {ids: ids, status: 'pending'}).then(function () { PT.done(); }).catch(K.fail); }));
         var tb = K.table({rows: rows, pageSize: 14, empty: T('Nothing to review'), onRow: null, cols: [
