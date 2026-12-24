@@ -10,7 +10,7 @@
       var alerts = h('div');
       if (d.pending_entries) alerts.appendChild(h('a', {class: 'alert warn', href: '#/a/timesheets'}, K.icon('clock', 18), d.pending_entries + ' ' + T('pending time entries') + (d.pending_open ? ' \u00B7 ' + d.pending_open + ' ' + T('still clocked in and not approvable yet') : '')));
       if (d.pending_leave) alerts.appendChild(h('a', {class: 'alert warn', href: '#/a/timeoff'}, K.icon('sun', 18), d.pending_leave + ' ' + T('time off requests are waiting for a decision')));
-      if (d.late_today && d.late_today.length) alerts.appendChild(h('a', {class: 'alert bad', href: '#/a/live'}, K.icon('alert', 18), d.late_today.length + ' ' + T('people are late today')));
+      if (d.live.late) alerts.appendChild(h('a', {class: 'alert bad', href: '#/a/live'}, K.icon('alert', 18), d.live.late + ' ' + T('people are late today')));
       root.appendChild(alerts);
       var L = d.live, nx = d.next;
       root.appendChild(h('div', {class: 'kpis'},
