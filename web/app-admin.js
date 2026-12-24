@@ -138,7 +138,7 @@
 
   /* ---------------------------------------------------------- timesheets */
   PT.A.timesheets = function (root) {
-    var today = K.today(), f = {start: K.addDays(today, -13), end: today, status: 'pending', dept_id: '', q: ''}, box = h('div'), sel = {};
+    var today = K.today(), f = {start: K.addDays(today, -120), end: today, status: 'pending', dept_id: '', q: ''}, box = h('div'), sel = {};
     root.appendChild(PT.title(T('Timesheets'), T('Review, fix and approve time. Approved periods are locked once payroll is approved.'), h('div', {class: 'row'}, K.btn(T('Add entry'), 'ghost', function () { entryForm(null); }, 'plus'), K.btn(T('Approve everything shown'), 'primary', function () { PT.post('entry/approve-all', {start: f.start, end: f.end}).then(function (r) { PT.done(T('Entries approved')); PT.loadWho(); }).catch(K.fail); }, 'check'))));
     PT.get('lookups').then(function (lk) {
       var st = PT.chips([['pending', T('Pending')], ['approved', T('Approved')], ['', T('All')]], 'pending', function (v) { f.status = v; load(); });
