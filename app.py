@@ -1,8 +1,8 @@
 """PayTime - attendance and payroll (entry point).
 
-    python app.py           start the app in its own window (no browser tab)
+    python app.py           try a desktop window, fall back to a browser (untested paths)
     python app.py --browser open it in the default browser instead
-    python app.py --check   build everything and exit (used by the smoke test)
+    python app.py --check   initialise the database if needed, print the route count, exit
 """
 
 from __future__ import annotations
