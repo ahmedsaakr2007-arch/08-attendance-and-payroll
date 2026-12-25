@@ -1,6 +1,17 @@
 /* PayTime web app, last part: the router for the gate, the kiosk, the admin console and the employee portal. */
 (function () {
   'use strict';
+  function foot(mount) {
+    var f = document.createElement('footer');
+    f.className = 'appfoot no-print';
+    var a = document.createElement('a');
+    a.href = '/';
+    a.textContent = 'PayTime';
+    f.appendChild(a);
+    f.appendChild(document.createTextNode(' \u00B7 ' + new Date().getFullYear()));
+    mount.appendChild(f);
+  }
+
   var PT = window.PT, shellMode = '';
   function root() { return document.getElementById('root'); }
   function parts() { return (location.hash || '').replace(/^#\/?/, '').split('/'); }
@@ -18,6 +29,7 @@
     var table = mode === 'a' ? PT.A : PT.E, name = p[1] || (mode === 'a' ? 'dashboard' : 'home');
     var fn = table[name] || (mode === 'a' ? table.dashboard : table.home);
     try { fn(mount); } catch (e) { K.fail(e); }
+    foot(mount);
     PT.mark(mode, table[name] ? name : (mode === 'a' ? 'dashboard' : 'home'));
     window.scrollTo(0, 0);
     if (window.I18N) I18N.apply();
