@@ -47,7 +47,7 @@
       {key: 'ot_hours', label: T('Overtime'), align: 'r', render: function (r) { return r.ot_hours ? K.badge(PT.n(r.ot_hours, 1) + ' h', 'warn') : '-'; }},
       {key: 'gross_cents', label: T('Gross'), align: 'r', render: function (r) { return PT.m(r.gross_cents); }}, {key: 'deductions_cents', label: T('Deductions'), align: 'r', render: function (r) { return PT.m(r.deductions_cents); }},
       {key: 'net_cents', label: T('Net'), align: 'r', render: function (r) { return h('b', null, PT.m(r.net_cents)); }}]}));
-    return K.card(T('Next payroll') + ': ' + p.label + ' \u00B7 ' + T('pay day') + ' ' + PT.dmy(p.pay_day), box, h('div', {class: 'row'},
+    return K.card(T('Next payroll') + ': ' + PT.period(p) + ' \u00B7 ' + T('pay day') + ' ' + PT.dmy(p.pay_day), box, h('div', {class: 'row'},
       K.btn(T('Adjustments'), 'ghost sm', function () { adjustments(p); }, 'plus'),
       K.btn(T('Create payroll run'), 'guava', function () { PT.post('run/create', {period_id: p.id}).then(function (id) { PT.go('a/run/' + (typeof id === 'number' ? id : (id.id || id.run_id || id.run || ''))); }).catch(K.fail); }, 'wallet')));
   }

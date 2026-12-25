@@ -18,7 +18,7 @@
         PT.kpi(T('Late today (people)'), String(L.late), '', '#C62828'),
         PT.kpi(T('On leave'), String(L.leave), '', '#8E4EC6'),
         PT.kpi(T('People'), String(d.people_total), '', '#0A8080'),
-        PT.kpi(T('Next payroll'), PT.m0(nx.totals.gross), nx.period.label + ' \u00B7 ' + T('pay day') + ' ' + PT.dm(nx.period.pay_day), '#F45D48')));
+        PT.kpi(T('Next payroll'), PT.m0(nx.totals.gross), PT.period(nx.period) + ' \u00B7 ' + T('pay day') + ' ' + PT.dm(nx.period.pay_day), '#F45D48')));
       var left = h('div', {class: 'stack'}, K.card(T('Hours worked this week'), K.bars(d.hours_week.map(function (x) { return {label: PT.day(x.day).split(' ')[0], value: x.h, color: '#0A8080'}; }))),
         K.card(T('Payroll cost by period'), K.line(d.cost_trend.map(function (c) { return {label: PT.dm(c.end_day), value: Math.round(c.employer_cost_cents / 100)}; }))));
       var tot = nx.totals;
@@ -85,7 +85,7 @@
           {key: 'name', label: T('Name'), render: function (r) { return h('span', {class: 'row'}, K.avatar(r.name, 28), h('span', null, h('b', null, r.name), h('br'), h('small', {class: 'muted'}, r.code))); }},
           {key: 'title', label: T('Role')}, {key: 'dept', label: T('Department'), render: function (r) { return h('span', null, h('i', {class: 'dot', style: {background: r.dept_color}}), r.dept); }},
           {key: 'location', label: T('Location')}, {key: 'manager', label: T('Manager')},
-          {key: 'pay_type', label: T('Pay'), render: function (r) { return r.pay_type === 'salary' ? PT.m0(r.rate_cents) + ' / ' + T('yr') : PT.m(r.rate_cents) + ' / ' + T('hr'); }},
+          {key: 'pay_type', label: T('Pay rate'), render: function (r) { return r.pay_type === 'salary' ? PT.m0(r.rate_cents) + ' / ' + T('yr') : PT.m(r.rate_cents) + ' / ' + T('hr'); }},
           {key: 'status', label: T('Status'), render: function (r) { return K.badge(r.status === 'active' ? T('Active') : T('Left'), r.status === 'active' ? 'ok' : 'bad'); }}]}),
           K.btn(T('Export CSV'), 'ghost sm', function () { K.csv('people.csv', ['Code', 'Name', 'Email', 'Department', 'Role', 'Pay type', 'Rate'], rows.map(function (r) { return [r.code, r.name, r.email, r.dept, r.title, r.pay_type, r.rate_cents / 100]; })); }, 'download')));
       }).catch(K.fail);

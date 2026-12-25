@@ -26,8 +26,28 @@
   PT.done = function (msg) { if (msg) K.toast(msg); K.refresh(); };
 
   /* money is in cents */
-  PT.m = function (c) { return K.num((c || 0) / 100, {style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol'}); };
-  PT.m0 = function (c) { return K.num((c || 0) / 100, {style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0}); };
+  /* Money: the number in the page's own digits, then the currency, wrapped in an
+     isolate so a right-to-left page keeps the amount and the sign together and in
+     that order. Intl's currency style puts "US$" after the number in Arabic and
+     prefixes a direction mark, which reads as a different figure. */
+  function money(c, digits) {
+    var v = (c || 0) / 100, s;
+    try { s = new Intl.NumberFormat(K.locale(), {minimumFractionDigits: digits, maximumFractionDigits: digits}).format(v); }
+    catch (e) { s = String(v); }
+    return '\u2066' + s + ' $\u2069';
+  }
+  PT.m = function (c) { return money(c, 2); };
+  PT.m0 = function (c) { return money(c, 0); };
+  /* A pay period's dates, formatted here from the two days rather than translated
+     word by word out of the stored English label, and isolated so a range does not
+     reorder inside a right-to-left line. */
+  PT.period = function (p) {
+    if (!p) return '';
+    if (p.start_day && p.end_day) {
+      try { return '\u2066' + PT.dm(p.start_day) + ' \u2013 ' + PT.dmy(p.end_day) + '\u2069'; } catch (e) {}
+    }
+    return '\u2066' + (p.label || '') + '\u2069';
+  };
   function dd(s) { return new Date(String(s).length === 10 ? s + 'T00:00:00' : String(s).slice(0, 16)); }
   PT.day = function (s) { try { return dd(s).toLocaleDateString(K.locale(), {weekday: 'short', day: 'numeric', month: 'short'}); } catch (e) { return s; } };
   PT.dayLong = function (s) { try { return dd(s).toLocaleDateString(K.locale(), {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}); } catch (e) { return s; } };

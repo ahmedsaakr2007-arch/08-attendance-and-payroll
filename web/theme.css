@@ -113,7 +113,7 @@ a.btn, a.btn:hover { text-decoration: none; }
 .kiosk { min-height: 100vh; background: #222525; color: #FFFFFF; display: grid; place-items: center; padding: 20px; }
 .kiosk .panel { width: min(460px, 100%); display: grid; gap: 14px; text-align: center; } .kiosk .time { font-size: 64px; font-weight: 900; font-variant-numeric: tabular-nums; color: #FFFFFF; } .kiosk .day { color: #DCDCDC; font-weight: 700; }
 .kiosk .screen { background: #FFFFFF; color: #222525; border-radius: 14px; padding: 16px; font-size: 30px; font-weight: 800; letter-spacing: .3em; min-height: 62px; }
-.kiosk .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .kiosk .pad button { background: #3A3F3F; color: #FFFFFF; border: 0; border-radius: 14px; font-size: 26px; font-weight: 800; padding: 16px; cursor: pointer; } .kiosk .pad button:hover { background: #525257; }
+.kiosk .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; direction: ltr; } .kiosk .pad button { background: #3A3F3F; color: #FFFFFF; border: 0; border-radius: 14px; font-size: 26px; font-weight: 800; padding: 16px; cursor: pointer; } .kiosk .pad button:hover { background: #525257; }
 .kiosk .pad button.go { background: #0A8080; } .kiosk input { background: #FFFFFF; color: #222525; border-radius: 12px; padding: 14px; font-size: 20px; text-align: center; border: 0; }
 .kiosk .res { border-radius: 14px; padding: 16px; font-weight: 800; font-size: 20px; } .kiosk .res.ok { background: #1B7F4B; color: #FFFFFF; } .kiosk .res.bad { background: #C62828; color: #FFFFFF; }
 .print-only { display: none; } @media print { .osb, .obar, .no-print { display: none !important; } .oapp { display: block; } .print-only { display: block; } }

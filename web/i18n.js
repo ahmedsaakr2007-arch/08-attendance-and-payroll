@@ -8,18 +8,35 @@
   if (!D.names[lang]) lang = 'en';
   var ATTRS = ['placeholder', 'title', 'aria-label'], busy = false;
   var I18N = window.I18N = {names: D.names, lang: lang};
-  /* Texts built at run time ("Adjust Tomato", "5 min left", "3 tickets are late") have no exact entry.
-     Fallback: translate the known fixed pieces (D.frag) and any known words between them, keep names and numbers. */
-  var FR = {};
-  function esc(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-  function fragRe() {
-    if (FR[lang] !== undefined) return FR[lang];
-    var m = D.data[lang] || {}, ks = (D.frag || []).filter(function (k) { return m[k]; });
-    ks.sort(function (a, b) { return b.length - a.length; });
-    var re = null;
-    if (ks.length) { try { re = new RegExp('(?<![A-Za-z])(?:' + ks.map(esc).join('|') + ')(?![A-Za-z])', 'g'); } catch (e) { re = null; } }
-    return (FR[lang] = re);
+  /* A sentence is translated only when the table holds it in full, or when it matches
+     one of the patterns below, which cover the sentences that carry a number or a name.
+     Nothing is assembled from smaller words any more: a half-translated sentence reads
+     as broken software, while an untranslated English one reads as a missing line. */
+  var SENT = {
+    ar: [
+      [/^([\d,]+) pending time entries(?: \u00B7 ([\d,]+) still clocked in and not approvable yet)?$/,
+        function (m) { return m[1] + ' \u0633\u062c\u0644 \u0648\u0642\u062a \u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629' + (m[2] ? ' \u00B7 ' + m[2] + ' \u0645\u0627 \u0632\u0627\u0644\u0648\u0627 \u0641\u064a \u0627\u0644\u062f\u0648\u0627\u0645 \u0648\u0644\u0627 \u064a\u0645\u0643\u0646 \u0627\u0639\u062a\u0645\u0627\u062f\u0647\u0645 \u0628\u0639\u062f' : ''); }],
+      [/^([\d,]+) time off requests are waiting for a decision$/,
+        function (m) { return m[1] + ' \u0637\u0644\u0628 \u0625\u062c\u0627\u0632\u0629 \u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0642\u0631\u0627\u0631'; }],
+      [/^([\d,]+) people are late today$/,
+        function (m) { return m[1] + ' \u0645\u0648\u0638\u0641\u064b\u0627 \u0645\u062a\u0623\u062e\u0631\u0648\u0646 \u0627\u0644\u064a\u0648\u0645'; }],
+      [/^([\d,]+) pending time entries inside the period being paid\. Approve them before you pay\.$/,
+        function (m) { return m[1] + ' \u0633\u062c\u0644 \u0648\u0642\u062a \u062f\u0627\u062e\u0644 \u0627\u0644\u0641\u062a\u0631\u0629 \u0627\u0644\u0645\u0633\u062a\u062d\u0642\u0629 \u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629. \u0627\u0639\u062a\u0645\u062f\u0647\u0627 \u0642\u0628\u0644 \u0627\u0644\u062f\u0641\u0639.'; }],
+      [/^([\d,]+) people are still clocked in\.$/,
+        function (m) { return m[1] + ' \u0645\u0627 \u0632\u0627\u0644\u0648\u0627 \u0641\u064a \u0627\u0644\u062f\u0648\u0627\u0645.'; }],
+      [/^([\d,]+) not in$/,
+        function (m) { return m[1] + ' \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f'; }],
+      [/^Welcome, (.+)$/, function (m) { return '\u0645\u0631\u062d\u0628\u064b\u0627\u060c ' + m[1]; }],
+      [/^(\d+) min late$/, function (m) { return m[1] + ' \u062f\u0642\u064a\u0642\u0629 \u062a\u0623\u062e\u064a\u0631'; }]
+    ]
+  };
+  function sent(s) {
+    var list = SENT[lang]; if (!list) return null;
+    for (var i = 0; i < list.length; i++) { var m = list[i][0].exec(s); if (m) return list[i][1](m); }
+    return null;
   }
+  /* A string made of several translated pieces joined by a separator: each piece must
+     match the table on its own, otherwise the whole string stays English. */
   var EDGE = /^([\s\d.,:;()\-\u2013\/%+$#!?\u00b7\u2022*]*)([\s\S]*?)([\s\d.,:;()\-\u2013\/%+$#!?\u00b7\u2022*]*)$/;
   function chunk(x) {
     var e = EDGE.exec(x); if (!e || !e[2]) return x;
@@ -27,7 +44,7 @@
     return t ? e[1] + t + e[3] : x;
   }
   function multi(s) {
-    var parts = s.split(/( - | \u00b7 | \| |, | \u2014 )/), hit = false;
+    var parts = s.split(/( - | \u00B7 | \| |, | \u2014 )/), hit = false;
     for (var i = 0; i < parts.length; i += 2) {
       var p = parts[i], m = /^((?:[A-Z]{1,6}-?\d+[\w-]*\s+)+)([\s\S]+)$/.exec(p), pre = '';
       if (m) { pre = m[1]; p = m[2]; }
@@ -36,32 +53,11 @@
     }
     return hit ? parts.join('') : null;
   }
-  function frag(s) {
-    var re = fragRe(); if (!/[A-Za-z]/.test(s)) return null;
-    if (!re) return multi(s);
-    var m = D.data[lang], out = '', last = 0, hit = false, x;
-    re.lastIndex = 0;
-    while ((x = re.exec(s)) !== null) {
-      out += chunk(s.slice(last, x.index)) + (m[x[0]] || x[0]); last = x.index + x[0].length; hit = true;
-      if (x[0].length === 0) re.lastIndex++;
-    }
-    if (!hit) return multi(s);
-    out += chunk(s.slice(last));
-    return out;
-  }
-  /* Last step: any single known word (names, brand words) left in Latin letters is replaced by its entry.
-     Emails and codes (letters next to digits, @ or dots) stay as they are. */
-  var EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, WORD = /(?<![A-Za-z0-9@._-])[A-Za-z][A-Za-z'\u2019]*(?![A-Za-z0-9@_-])(?!\.[a-z])/g;
-  function tok(s) { return D.data[lang] && /[A-Za-z]/.test(s) ? wordsOnly(s) : s; }
-  function wordsOnly(s) {
-    var m = D.data[lang], keep = [], t = s.replace(EMAIL, function (e) { keep.push(e); return '\u0001' + (keep.length - 1) + '\u0002'; });
-    t = t.replace(WORD, function (w) { return m[w] || w; });
-    return t.replace(/\u0001(\d+)\u0002/g, function (a, i) { return keep[+i]; });
-  }
   function tr(s) {
     var m = D.data[lang]; if (m && m[s]) return m[s];
-    var f = frag(s), o = tok(f || s);
-    return o !== s ? o : null;
+    var p = sent(s); if (p) return p;
+    var o = multi(s);
+    return o !== null && o !== s ? o : null;
   }
   I18N.t = function (s) { return lang === 'en' ? s : (tr(String(s).trim()) || s); };
   function doText(n) {
