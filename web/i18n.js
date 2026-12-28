@@ -125,3 +125,32 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* Footer line, same mechanism: one key, nineteen languages. */
+(function () {
+  var D = window.I18N_DATA;
+  if (!D || !D.data) return;
+  var t = {
+    'en': 'Payroll, timesheets and time off for small teams',
+    'ar': 'كشوف المرتبات وسجلات الحضور والإجازات للفرق الصغيرة',
+    'fa': 'حقوق و دستمزد، برگه\u200cهای زمان و مرخصی برای تیم\u200cهای کوچک',
+    'ur': 'تنخواہ، ٹائم شیٹس اور چھٹیاں چھوٹی ٹیموں کے لیے',
+    'ku': 'مووچە، کارتەکانی کات و مۆڵەت بۆ تیمە بچووکەکان',
+    'he': 'שכר, דיווחי שעות וחופשות לצוותים קטנים',
+    'tr': 'Küçük ekipler için bordro, puantaj ve izin',
+    'zh': '面向小团队的薪资、工时与休假',
+    'ja': '小規模チーム向けの給与・勤怠・休暇',
+    'ko': '소규모 팀을 위한 급여, 근태, 휴가',
+    'hi': 'छोटी टीमों के लिए वेतन, टाइमशीट और अवकाश',
+    'id': 'Penggajian, absensi, dan cuti untuk tim kecil',
+    'fr': 'Paie, feuilles de temps et congés pour petites équipes',
+    'de': 'Lohn, Zeiterfassung und Urlaub für kleine Teams',
+    'es': 'Nóminas, fichajes y vacaciones para equipos pequeños',
+    'it': 'Paghe, presenze e ferie per piccoli team',
+    'pt': 'Folha de pagamento, ponto e férias para equipes pequenas',
+    'ru': 'Расчёт зарплаты, табели и отпуска для небольших команд',
+    'nl': 'Loonadministratie, urenregistratie en verlof voor kleine teams',
+    'uk': 'Розрахунок зарплати, табелі та відпустки для невеликих команд'
+  };
+  Object.keys(t).forEach(function (k) { (D.data[k] = D.data[k] || {})['Payroll, timesheets and time off for small teams'] = t[k]; });
+})();
