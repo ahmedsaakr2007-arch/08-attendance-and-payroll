@@ -23,6 +23,8 @@ COLUMNS = (
     ("shifts", "start"),
     ("shifts", "end"),
     ("time_entries", "day"),
+    ("time_entries", "clock_in"),
+    ("time_entries", "clock_out"),
     ("time_off_requests", "start_day"),
     ("time_off_requests", "end_day"),
     ("time_off_requests", "requested_at"),
@@ -37,6 +39,7 @@ COLUMNS = (
     ("adjustments", "created_at"),
     ("enrollments", "since"),
     ("announcements", "posted_at"),
+    ("employees", "hired"),
 )
 
 # Where the demo's "now" sits: the newest clocked entry is the seed day.
