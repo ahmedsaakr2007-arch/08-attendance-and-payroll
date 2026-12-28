@@ -14,9 +14,41 @@ jobs:
       test-command: python -m pytest tests -q
       run-smoke: false
   boot:
-    uses: ahmedsaakr2007-arch/dev-standards/.github/workflows/ci-python-boot.yml@main
-    with:
-      requirements: requirements.txt
-      start: python app.py
-      path: /
-      contains: "<div"
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install
+        run: |
+          set -eu
+          python -m pip install --quiet --upgrade pip
+          if [ -f requirements.txt ]; then python -m pip install --quiet -r requirements.txt; fi
+      # A cold checkout seeds its database on first request and answers 503 while
+      # it does, so the first curl can land in that window. Retry for a bounded
+      # minute and print how long each attempt took, so a genuinely slow start is
+      # visible in the log rather than hidden behind a bigger number.
+      - name: a clean checkout with no database must serve the page and its assets
+        run: |
+          set -eu
+          curl -fsSL -o "$RUNNER_TEMP/boot_check.py" "https://raw.githubusercontent.com/ahmedsaakr2007-arch/dev-standards/main/python/boot_check.py?v=${{ github.run_id }}"
+          attempt=1
+          while [ "$attempt" -le 6 ]; do
+            started=$(date +%s)
+            if python "$RUNNER_TEMP/boot_check.py" \
+              --start "python app.py" \
+              --path "/" \
+              --contains "<div" \
+              --forbid "*.db,*.sqlite,*.sqlite3,instance/,.env" \
+              --assets; then
+              echo "boot check passed on attempt $attempt after $(( $(date +%s) - started ))s"
+              exit 0
+            fi
+            echo "attempt $attempt failed after $(( $(date +%s) - started ))s; retrying in 10s"
+            attempt=$((attempt + 1))
+            sleep 10
+          done
+          echo "boot check did not pass inside the retry window"
+          exit 1
