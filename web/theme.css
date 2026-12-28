@@ -4,7 +4,7 @@
 :root {
   --font: "Figtree", "Segoe UI", system-ui, -apple-system, "Noto Sans", "Noto Sans Arabic", sans-serif;
   --head-font: var(--font);
-  --ink: #222525; --muted: #525257; --page-bg: #FBFAFA; --page-solid: #FBFAFA; --card: #FFFFFF; --head: #F4F4F3; --line: #DCDCDC; --field: #FFFFFF;
+  --ink: #222525; --muted: #525257; --page-bg: #FFFFFF; --page-solid: #FFFFFF; --card: #FFFFFF; --head: #F4F4F3; --line: #DCDCDC; --field: #FFFFFF;
   --accent: #0A8080; --accent-dark: #005961; --on-accent: #FFFFFF; --accent-soft: #E0F2F5; --soft-ink: #005961; --ring: #2BABAD; --brand: #F45D48; --guava-soft: #FFF3EF; --guava-ink: #A8301F;
   --ok: #1B7F4B; --ok-bg: #D8F3E4; --ok-ink: #0E5232; --warn-bg: #FFF2DF; --warn-ink: #6B4A00; --bad: #C62828; --bad-bg: #FFE1DC; --bad-ink: #8A1C12;
   --radius: 12px; --btn-radius: 8px; --field-radius: 8px; --shadow: 0 1px 2px rgba(34, 37, 37, .06), 0 4px 14px rgba(34, 37, 37, .05);
@@ -127,3 +127,24 @@ a.btn, a.btn:hover { text-decoration: none; }
 .appfoot { margin: 30px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); text-align: center; }
 .appfoot a { color: inherit; text-decoration: none; }
 .appfoot a:hover { text-decoration: underline; }
+
+/* ------------------------------------------------ type floor
+   Nothing a person reads renders under 14px. Grouped by where it appears so a
+   single bump cannot silently shrink something else. */
+.osb .whoami small, .osb h6, .kpi em, .pill, .osb a.nav .count, .shiftb,
+.payslip th, .field small, .stat em, .badge, th, .pager, .legend li,
+.cal .dow, .cal .day, .bar-row, .appfoot, select.lang, .tbl td::before,
+.kpi small, .sumrow, .face p { font-size: 14px; }
+
+/* ------------------------------------------------ touch targets
+   Every control a person taps clears 44px. Nav rows, icon buttons and the small
+   button variants were 30-40px, which is a miss on a phone. */
+.osb a.nav, .osb a.nav.on { min-height: 44px; }
+.icon-btn, .osb .sbtools .icon-btn { min-height: 44px; min-width: 44px; }
+select.lang { min-height: 44px; }
+.btn.sm, .btn.primary.sm, .btn.ghost.sm { min-height: 44px; }
+.osb .whoami { min-height: 44px; }
+.chart text, svg text { font-size: 14px; }
+
+/* Five stat cards must fill one row rather than leaving the fifth alone. */
+.kpis { grid-template-columns: repeat(auto-fit, minmax(172px, 1fr)); }
