@@ -122,8 +122,12 @@ class People(Payroll, TimeOff, TimeClock):
             pv = self.preview(period["id"])
             nxt = {"period": period, "totals": pv["totals"], "issues": {"pending": len(pv["issues"]["pending"]), "open": len(pv["issues"]["open"]), "pending_leave": pv["issues"]["pending_leave"]}}
         last = self.db.row("SELECT r.*, p.label FROM payroll_runs r JOIN pay_periods p ON p.id = r.period_id WHERE r.status = 'paid' ORDER BY p.end_day DESC LIMIT 1")
-        monday = (self.now().date() - timedelta(days=self.now().date().weekday())).isoformat()
-        hours_week = self.db.rows("SELECT day, ROUND(SUM((julianday(COALESCE(clock_out, ?)) - julianday(clock_in)) * 24 - break_min / 60.0), 1) AS h FROM time_entries WHERE day >= ? AND status != 'rejected' GROUP BY day ORDER BY day", [self.now_s().replace("T", " "), monday])
+        # Seven positions ending today, so the chart always draws a week's axis and an
+        # empty slot stays empty instead of a single day's hours filling the whole plot.
+        days = [(self.now().date() - timedelta(days=6 - i)).isoformat() for i in range(7)]
+        rows = self.db.rows("SELECT day, ROUND(SUM((julianday(COALESCE(clock_out, ?)) - julianday(clock_in)) * 24 - break_min / 60.0), 1) AS h FROM time_entries WHERE day >= ? AND status != 'rejected' GROUP BY day ORDER BY day", [self.now_s().replace("T", " "), days[0]])
+        by_day = {r["day"]: r["h"] for r in rows}
+        hours_week = [{"day": d, "h": by_day.get(d) or 0} for d in days]
         cost_trend = self.db.rows("SELECT p.label, p.end_day, r.gross_cents, r.employer_cost_cents FROM payroll_runs r JOIN pay_periods p ON p.id = r.period_id WHERE r.status = 'paid' ORDER BY p.end_day DESC LIMIT 8")
         cost_trend.reverse()
         return {"live": live["counts"], "people_total": int(self.db.value("SELECT COUNT(*) FROM employees WHERE status != 'terminated'", [], 0)), "next": nxt, "last": last,
