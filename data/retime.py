@@ -39,6 +39,7 @@ COLUMNS = (
     ("adjustments", "created_at"),
     ("enrollments", "since"),
     ("announcements", "posted_at"),
+    ("employees", "hired"),
 )
 
 # Where the demo's "now" sits: the newest clocked entry is the seed day.
