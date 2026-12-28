@@ -203,7 +203,7 @@
       var r = K.svg('rect', {x: x, y: y, width: bw * .56, height: Math.max(bh, 0), rx: Math.min(8, bw * .2), fill: it.color || 'var(--accent)'});
       r.appendChild(K.svg('title', {})).textContent = it.label + ': ' + it.value;
       s.appendChild(r);
-      var tx = K.svg('text', {x: x + bw * .28, y: hgt - 8, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--muted)'}); tx.textContent = it.label; s.appendChild(tx);
+      var anc2 = i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle'); var tx = K.svg('text', {x: i === 0 ? x : (i === n - 1 ? x + bw * .56 : x + bw * .28), y: hgt - 8, 'text-anchor': anc2, 'font-size': 11, fill: 'var(--muted)'}); tx.textContent = it.label; s.appendChild(tx);
       if (it.value) { var vt = K.svg('text', {x: x + bw * .28, y: y - 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600, fill: 'var(--ink)'}); vt.textContent = it.value >= 1000 ? (it.value / 1000).toFixed(1) + 'k' : String(Math.round(it.value * 10) / 10); s.appendChild(vt); }
     });
     return s;
@@ -215,8 +215,10 @@
     var defs = K.svg('defs', {}, K.svg('linearGradient', {id: id, x1: 0, x2: 0, y1: 0, y2: 1},
       K.svg('stop', {offset: '0%', 'stop-color': 'var(--accent)', 'stop-opacity': .35}), K.svg('stop', {offset: '100%', 'stop-color': 'var(--accent)', 'stop-opacity': 0})));
     s.appendChild(defs);
+    var fmt = o.format || function (v) { return v >= 1000 ? (v / 1000).toFixed(0) + 'k' : String(Math.round(v)); };
     for (var g = 0; g <= 4; g++) { var y = padT + (hgt - padT - padB) * g / 4;
-      s.appendChild(K.svg('line', {x1: 0, x2: w, y1: y, y2: y, stroke: 'var(--line)', 'stroke-dasharray': '3 4'})); }
+      s.appendChild(K.svg('line', {x1: 0, x2: w, y1: y, y2: y, stroke: 'var(--line)', 'stroke-dasharray': '3 4'}));
+      var yt = K.svg('text', {x: 2, y: y - 3, 'text-anchor': 'start', 'font-size': 11, fill: 'var(--muted)'}); yt.textContent = fmt(max * (4 - g) / 4); s.appendChild(yt); }
     var pts = items.map(function (it, i) { return [n > 1 ? 14 + i * (w - 28) / (n - 1) : w / 2, hgt - padB - (hgt - padT - padB) * it.value / max]; });
     if (pts.length) {
       s.appendChild(K.svg('path', {d: 'M' + pts[0][0] + ',' + (hgt - padB) + ' L' + pts.map(function (p) { return p.join(','); }).join(' L') + ' L' + pts[pts.length - 1][0] + ',' + (hgt - padB) + 'Z', fill: 'url(#' + id + ')'}));
@@ -225,7 +227,8 @@
     items.forEach(function (it, i) {
       var c = K.svg('circle', {cx: pts[i][0], cy: pts[i][1], r: 4, fill: 'var(--card)', stroke: 'var(--accent)', 'stroke-width': 2.5});
       c.appendChild(K.svg('title', {})).textContent = it.label + ': ' + it.value; s.appendChild(c);
-      if (n <= 12 || i % Math.ceil(n / 10) === 0) { var tx = K.svg('text', {x: pts[i][0], y: hgt - 8, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--muted)'}); tx.textContent = it.label; s.appendChild(tx); }
+      if (i === n - 1) { var lv = K.svg('text', {x: pts[i][0], y: pts[i][1] - 10, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 600, fill: 'var(--ink)'}); lv.textContent = fmt(it.value); s.appendChild(lv); }
+      if (n <= 12 || i % Math.ceil(n / 10) === 0) { var anc = i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle'); var tx = K.svg('text', {x: pts[i][0], y: hgt - 8, 'text-anchor': anc, 'font-size': 11, fill: 'var(--muted)'}); tx.textContent = it.label; s.appendChild(tx); }
     });
     return s;
   };
