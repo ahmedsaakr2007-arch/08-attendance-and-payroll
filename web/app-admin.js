@@ -19,7 +19,7 @@
         PT.kpi(T('On leave'), String(L.leave), '', '#8E4EC6'),
         PT.kpi(T('People'), String(d.people_total), '', '#0A8080'),
         PT.kpi(T('Next payroll'), PT.m0(nx.totals.gross), PT.period(nx.period) + ' \u00B7 ' + T('pay day') + ' ' + PT.dm(nx.period.pay_day), '#F45D48')));
-      var left = h('div', {class: 'stack'}, K.card(T('Hours worked this week'), K.bars(d.hours_week.map(function (x) { return {label: PT.day(x.day).split(' ')[0], value: x.h, color: '#0A8080'}; }))),
+      var left = h('div', {class: 'stack'}, K.card(T('Last 7 days'), K.bars(d.hours_week.map(function (x) { return {label: PT.day(x.day).split(' ')[0], value: x.h, color: '#0A8080'}; }))),
         K.card(T('Payroll cost by period'), K.line(d.cost_trend.map(function (c) { return {label: PT.dm(c.end_day), value: Math.round(c.employer_cost_cents / 100)}; }))));
       var tot = nx.totals;
       var next = K.card(T('Next payroll'), h('div', null,

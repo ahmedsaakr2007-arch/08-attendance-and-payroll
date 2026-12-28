@@ -1,3 +1,12 @@
+/* Chart label rename: the weekly card now covers the last seven days, so the key
+   changed. Kept here rather than in the 785 KB data file so the change is one
+   readable block instead of a whole-file rewrite. */
+(function () {
+  var D = window.I18N_DATA;
+  if (!D || !D.data) return;
+  var t = {'en':'Last 7 days','ar':'آخر 7 أيام','fa':'۷ روز اخیر','ur':'پچھلے 7 دن','ku':'7 ڕۆژی ڕابردوو','he':'7 הימים האחרונים','tr':'Son 7 gün','zh':'最近 7 天','ja':'過去7日間','ko':'최근 7일','hi':'पिछले 7 दिन','id':'7 hari terakhir','fr':'7 derniers jours','de':'Letzte 7 Tage','es':'Últimos 7 días','it':'Ultimi 7 giorni','pt':'Últimos 7 dias','ru':'Последние 7 дней','nl':'Afgelopen 7 dagen','uk':'Останні 7 днів'};
+  Object.keys(t).forEach(function (k) { (D.data[k] = D.data[k] || {})['Last 7 days'] = t[k]; });
+})();
 /* Language switching: 20 interface languages, applied instantly, remembered by the browser.
    Needs i18n-data.js (names, rtl, data). Right-to-left languages flip the whole page. */
 (function () {
