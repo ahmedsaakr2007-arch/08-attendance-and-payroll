@@ -148,3 +148,10 @@ select.lang { min-height: 44px; }
 
 /* Five stat cards must fill one row rather than leaving the fifth alone. */
 .kpis { grid-template-columns: repeat(auto-fit, minmax(172px, 1fr)); }
+
+/* ------------------------------------------------ loading skeleton */
+.skel { display: grid; gap: 14px; }
+.skel-card { height: 96px; border-radius: 12px; background: linear-gradient(90deg, #F1F1F1 25%, #FAFAFA 37%, #F1F1F1 63%); background-size: 400% 100%; animation: skelslide 1.2s ease-in-out infinite; }
+.skel-card.wide { height: 44px; }
+@keyframes skelslide { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@media (prefers-reduced-motion: reduce) { .skel-card { animation: none; } }
