@@ -55,6 +55,33 @@
   PT.dmy = function (s) { try { return dd(s).toLocaleDateString(K.locale(), {day: 'numeric', month: 'short', year: 'numeric'}); } catch (e) { return s; } };
   PT.time = function (s) { if (!s) return '-'; try { return dd(s).toLocaleTimeString(K.locale(), {hour: 'numeric', minute: '2-digit'}); } catch (e) { return s; } };
   PT.stamp = function (s) { try { return dd(s).toLocaleString(K.locale(), {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}); } catch (e) { return s; } };
+  /* A period label built on the server is English text ("Nov 16 - Nov 29, 2026"), and the
+     word-by-word translation layer turns half of it into a mixed string. So the label is
+     re-formatted here from its own dates, in the language the rest of the UI is reading. */
+  var MONTHS = {jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12};
+  function iso(y, m, d) { return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); }
+  PT.localizeDates = function (text) {
+    if (!text) return text;
+    var out = String(text);
+    out = out.replace(/\b([A-Z][a-z]{2}) (\d{1,2}) - ([A-Z][a-z]{2}) (\d{1,2}), (\d{4})\b/g, function (all, m1, d1, m2, d2, y) {
+      var a = MONTHS[m1.toLowerCase()], b = MONTHS[m2.toLowerCase()];
+      if (!a || !b) return all;
+      try { return '\u2066' + PT.dm(iso(y, a, d1)) + ' \u2013 ' + PT.dmy(iso(y, b, d2)) + '\u2069'; } catch (e) { return all; }
+    });
+    out = out.replace(/\b([A-Z][a-z]{2}) (\d{1,2}), (\d{4})\b/g, function (all, m1, d1, y) {
+      var a = MONTHS[m1.toLowerCase()];
+      if (!a) return all;
+      try { return '\u2066' + PT.dmy(iso(y, a, d1)) + '\u2069'; } catch (e) { return all; }
+    });
+    return out;
+  };
+  PT.period = function (p) {
+    if (!p) return '';
+    if (p.start_day && p.end_day) {
+      try { return '\u2066' + PT.dm(p.start_day) + ' \u2013 ' + PT.dmy(p.end_day) + '\u2069'; } catch (e) {}
+    }
+    return PT.localizeDates(p.label || '');
+  };
   PT.n = function (v, d) { return K.num(v || 0, {maximumFractionDigits: d === undefined ? 1 : d}); };
   PT.hm = function (min) { min = Math.max(0, Math.round(min || 0)); return Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice(-2); };
   PT.hrs = function (h2) { return PT.n(h2, 2) + ' h'; };

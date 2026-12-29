@@ -19,12 +19,12 @@
       } else hero.appendChild(K.card(T('Everything is paid'), PT.empty('check', T('No open pay period'), T('Add the next period to keep going.'))));
       root.appendChild(hero);
       var hist = K.card(T('Payroll runs'), K.table({rows: runs, pageSize: 8, empty: T('No payroll runs yet'), onRow: function (x) { PT.go('a/run/' + x.id); }, cols: [
-        {key: 'label', label: T('Period')}, {key: 'pay_day', label: T('Pay day'), render: function (x) { return PT.dmy(x.pay_day); }},
+        {key: 'label', label: T('Period'), render: function (x) { return PT.period(x); }}, {key: 'pay_day', label: T('Pay day'), render: function (x) { return PT.dmy(x.pay_day); }},
         {key: 'people', label: T('People'), align: 'r'}, {key: 'gross_cents', label: T('Gross'), align: 'r', render: function (x) { return PT.m0(x.gross_cents); }},
         {key: 'net_cents', label: T('Net'), align: 'r', render: function (x) { return h('b', null, PT.m0(x.net_cents)); }}, {key: 'employer_cost_cents', label: T('Total cost'), align: 'r', render: function (x) { return PT.m0(x.employer_cost_cents); }},
         {key: 'status', label: T('Status'), render: function (x) { return PT.statusBadge(x.status); }}]}));
       var per = K.card(T('Pay periods'), K.table({rows: periods, pageSize: 8, cols: [
-        {key: 'label', label: T('Period')}, {key: 'pay_day', label: T('Pay day'), render: function (x) { return PT.dm(x.pay_day); }},
+        {key: 'label', label: T('Period'), render: function (x) { return PT.period(x); }}, {key: 'pay_day', label: T('Pay day'), render: function (x) { return PT.dm(x.pay_day); }},
         {key: 'pending_entries', label: T('Pending entries'), align: 'r', render: function (x) { return x.pending_entries ? K.badge(String(x.pending_entries), 'warn') : '0'; }},
         {key: 'status', label: T('Status'), render: function (x) { return PT.statusBadge(x.run_status || x.status); }},
         {key: 'x', label: '', noSort: true, render: function (x) { return x.run_id ? K.btn(T('Open run'), 'ghost sm', function () { PT.go('a/run/' + x.run_id); }) : K.btn(T('Adjustments'), 'ghost sm', function () { adjustments(x); }); }}]}));
@@ -57,7 +57,7 @@
       var who = K.select(emps.map(function (x) { return [x.id, x.name]; }), emps[0].id), kind = K.select([['bonus', T('Bonus')], ['reimbursement', T('Reimbursement')], ['deduction', T('Deduction')]], 'bonus'), label = K.input({placeholder: T('Label, for example Q4 bonus')}), amt = K.input({type: 'number', step: '0.01', placeholder: '0.00'});
       var list = h('div');
       function draw(rs) { K.clear(list); list.appendChild(rs.length ? h('div', {class: 'list'}, rs.map(function (a) { return h('div', {class: 'item'}, h('div', {class: 'grow'}, h('b', null, a.name), h('small', null, a.kind + ' \u00B7 ' + a.label)), h('b', null, PT.m(a.amount_cents)), K.btn(T('Remove'), 'ghost sm', function () { PT.post('adjustment/delete', {id: a.id}).then(function () { m.close(); PT.done(T('Removed')); }).catch(K.fail); })); })) : h('p', {class: 'muted'}, T('No adjustments for this period yet.'))); }
-      var m = K.modal(T('Adjustments') + ': ' + p.label, h('div', {class: 'stack'}, list, h('div', {class: 'form-grid'}, K.field(T('Person'), who), K.field(T('Type'), kind), K.field(T('Label'), label), K.field(T('Amount in dollars'), amt))), [K.btn(T('Close'), 'ghost', function () { m.close(); }), K.btn(T('Add'), 'primary', function () { PT.post('adjustment/add', {emp_id: +who.value, period_id: p.id, kind: kind.value, label: label.value, amount_cents: Math.round(parseFloat(amt.value || '0') * 100)}).then(function () { m.close(); PT.done(T('Adjustment added')); }).catch(K.fail); })], {wide: true});
+      var m = K.modal(T('Adjustments') + ': ' + PT.period(p), h('div', {class: 'stack'}, list, h('div', {class: 'form-grid'}, K.field(T('Person'), who), K.field(T('Type'), kind), K.field(T('Label'), label), K.field(T('Amount in dollars'), amt))), [K.btn(T('Close'), 'ghost', function () { m.close(); }), K.btn(T('Add'), 'primary', function () { PT.post('adjustment/add', {emp_id: +who.value, period_id: p.id, kind: kind.value, label: label.value, amount_cents: Math.round(parseFloat(amt.value || '0') * 100)}).then(function () { m.close(); PT.done(T('Adjustment added')); }).catch(K.fail); })], {wide: true});
       draw(rows);
     }); }).catch(K.fail);
   }
@@ -70,7 +70,7 @@
       var buttons = h('div', {class: 'row'});
       if (r.status === 'draft') { buttons.appendChild(K.btn(T('Recalculate'), 'ghost', act('run/recalc', T('Recalculated')), 'swap')); buttons.appendChild(K.btn(T('Delete draft'), 'danger', function () { K.confirm(T('Delete draft'), T('The draft is removed and the period opens again.'), T('Delete'), function () { PT.post('run/delete', {id: id}).then(function () { PT.go('a/payroll'); }).catch(K.fail); }, true); })); buttons.appendChild(K.btn(T('Approve payroll'), 'primary', act('run/approve', T('Approved'), T('Approving locks the hours of this period. Continue?')), 'check')); }
       if (appr) buttons.appendChild(K.btn(T('Pay employees'), 'guava', act('run/pay', T('Paid'), T('Mark every payslip as paid and notify employees?')), 'wallet'));
-      root.appendChild(PT.title(T('Payroll run') + ': ' + r.label, T('Pay day') + ' ' + PT.dmy(r.pay_day) + ' \u00B7 ' + T('created by') + ' ' + r.created_by, h('div', {class: 'row'}, PT.statusBadge(r.status), buttons)));
+      root.appendChild(PT.title(T('Payroll run') + ': ' + PT.period(r), T('Pay day') + ' ' + PT.dmy(r.pay_day) + ' \u00B7 ' + T('created by') + ' ' + r.created_by, h('div', {class: 'row'}, PT.statusBadge(r.status), buttons)));
       var st = h('div', {class: 'step'}, [T('Draft'), T('Approved'), T('Paid')].map(function (n, i) { return h('span', {class: i < (paid ? 3 : appr ? 2 : 1) - 1 ? 'done' : i === (paid ? 2 : appr ? 1 : 0) ? 'on' : (i < (paid ? 2 : appr ? 1 : 0) ? 'done' : '')}, n); }));
       root.appendChild(st);
       root.appendChild(h('div', {class: 'kpis'}, PT.kpi(T('Gross pay'), PT.m0(r.gross_cents), '', '#F45D48'), PT.kpi(T('Deductions'), PT.m0(r.deductions_cents), '', '#E5A100'), PT.kpi(T('Net pay'), PT.m0(r.net_cents), '', '#1B7F4B'), PT.kpi(T('Total cost'), PT.m0(r.employer_cost_cents), T('with employer share'), '#0A8080')));
@@ -96,7 +96,7 @@
         return h('div', null, h('h3', null, title), h('table', null, h('thead', null, h('tr', null, h('th', null, T('Description')), h('th', {class: 'r'}, T('Qty')), h('th', {class: 'r'}, T('Rate')), h('th', {class: 'r'}, T('Amount')))),
           h('tbody', null, rows.map(function (x) { return h('tr', null, h('td', null, x.label), h('td', {class: 'r'}, PT.n(x.qty, 2)), h('td', {class: 'r'}, PT.m(x.rate_cents)), h('td', {class: 'r'}, (neg ? '-' : '') + PT.m(x.amount_cents))); }))));
       }
-      root.appendChild(PT.title(T('Payslip'), p.label, h('div', {class: 'row no-print'}, h('a', {class: 'btn ghost', href: back}, T('Back')), K.btn(T('Print or save as PDF'), 'primary', function () { window.print(); }, 'printer'))));
+      root.appendChild(PT.title(T('Payslip'), PT.period(p), h('div', {class: 'row no-print'}, h('a', {class: 'btn ghost', href: back}, T('Back')), K.btn(T('Print or save as PDF'), 'primary', function () { window.print(); }, 'printer'))));
       root.appendChild(h('div', {class: 'payslip'},
         h('div', {class: 'row', style: {justifyContent: 'space-between'}}, h('div', null, h('h2', null, 'Northwind Logistics'), h('small', null, T('Payslip') + ' ' + p.code)), h('div', {style: {textAlign: 'end'}}, h('b', null, e.name), h('br'), h('small', null, e.code + ' \u00B7 ' + e.email))),
         h('div', {class: 'row', style: {margin: '12px 0'}}, h('small', null, T('Period') + ': ' + PT.dmy(p.start_day) + ' - ' + PT.dmy(p.end_day) + ' \u00B7 ' + T('Pay day') + ': ' + PT.dmy(p.pay_day) + ' \u00B7 ' + PT.statusBadge(p.run_status).textContent)),

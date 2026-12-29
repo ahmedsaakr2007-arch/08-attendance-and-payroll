@@ -36,6 +36,7 @@
       [/^([\d,]+) not in$/,
         function (m) { return m[1] + ' \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f'; }],
       [/^Welcome, (.+)$/, function (m) { return '\u0645\u0631\u062d\u0628\u064b\u0627\u060c ' + m[1]; }],
+      [/^Your payslip is ready for (.+)$/, function (m) { var d = (window.PT && PT.localizeDates) ? PT.localizeDates(m[1]) : m[1]; return '\u0642\u0633\u064a\u0645\u0629 \u0627\u0644\u062f\u0641\u0639 \u0627\u0644\u062e\u0627\u0635\u0629 \u0628\u0643 \u062c\u0627\u0647\u0632\u0629 \u0639\u0646 ' + d; }],
       [/^(\d+) min late$/, function (m) { return m[1] + ' \u062f\u0642\u064a\u0642\u0629 \u062a\u0623\u062e\u064a\u0631'; }]
     ]
   };

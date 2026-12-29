@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import re
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -24,6 +25,28 @@ else:
     WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 Handler = Callable[[dict, dict], Any]
 _LOCK = threading.Lock()
+
+_ASSET_RE = re.compile(r'(\b(?:src|href)=")([A-Za-z0-9_.\-]+\.(?:js|css))(")')
+
+
+def _versioned(html: str) -> str:
+    """Stamp the asset tags with a version taken from the files themselves.
+
+    Same rule as the WSGI entry point: a browser that cached app-core.js before a
+    deploy asks for a different address after it, and the version is derived rather
+    than typed, because a hand-bumped version is one nobody remembers to bump.
+    """
+    newest = 0.0
+    try:
+        for name in os.listdir(WEB_DIR):
+            if name.endswith((".js", ".css", ".html")):
+                newest = max(newest, os.path.getmtime(os.path.join(WEB_DIR, name)))
+    except OSError:
+        return html
+    version = str(int(newest))
+    return _ASSET_RE.sub(lambda m: m.group(1) + m.group(2) + "?v=" + version + m.group(3), html)
+
+
 
 
 def make_server(routes: dict[str, Handler], host: str, port: int) -> ThreadingHTTPServer:
@@ -89,7 +112,10 @@ def make_server(routes: dict[str, Handler], host: str, port: int) -> ThreadingHT
             if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
                 ctype += "; charset=utf-8"
             with open(full, "rb") as fh:
-                self._send(200, fh.read(), ctype)
+                body = fh.read()
+            if full.endswith(".html"):
+                body = _versioned(body.decode("utf-8")).encode("utf-8")
+            self._send(200, body, ctype)
 
         def do_POST(self) -> None:
             if urlparse(self.path).path.startswith("/api/"):

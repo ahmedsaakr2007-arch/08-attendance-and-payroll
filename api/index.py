@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import shutil
 import sys
@@ -190,6 +191,31 @@ def _json_out(start_response, status, data):
                  "application/json; charset=utf-8")
 
 
+_ASSET_RE = re.compile(r'(\b(?:src|href)=")([A-Za-z0-9_.\-]+\.(?:js|css))(")')
+
+
+def _build_version() -> str:
+    """A string that changes whenever any file in web/ changes.
+
+    It goes onto the script and link tags in index.html, so a browser that cached
+    app-core.js from a previous deploy asks for a different address after the next
+    one and cannot be served the old bundle. Built from the files themselves rather
+    than typed by hand, because a version nobody remembers to bump is the bug.
+    """
+    newest = 0.0
+    try:
+        for name in os.listdir(WEB_DIR):
+            if name.endswith((".js", ".css", ".html")):
+                newest = max(newest, os.path.getmtime(os.path.join(WEB_DIR, name)))
+    except OSError:
+        return "0"
+    return str(int(newest))
+
+
+def _versioned(html: str) -> str:
+    version = _build_version()
+    return _ASSET_RE.sub(lambda m: m.group(1) + m.group(2) + "?v=" + version + m.group(3), html)
+
 def _static(start_response, path):
     rel = path.lstrip("/") or "index.html"
     full = os.path.normpath(os.path.join(WEB_DIR, rel))
@@ -200,7 +226,10 @@ def _static(start_response, path):
              ".png": "image/png", ".json": "application/json; charset=utf-8"}.get(
         os.path.splitext(full)[1], "application/octet-stream")
     with open(full, "rb") as handle:
-        return _send(start_response, "200 OK", handle.read(), ctype)
+        body = handle.read()
+    if full.endswith(".html"):
+        body = _versioned(body.decode("utf-8")).encode("utf-8")
+    return _send(start_response, "200 OK", body, ctype)
 
 
 def application(environ, start_response):
